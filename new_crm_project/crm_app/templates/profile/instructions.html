@@ -1,0 +1,668 @@
+{% extends 'layouts/master.html' %}
+{% load static %}
+
+{% block style %}
+    <link href="{% static 'plugins/custom/datatables/datatables.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <style>
+        .fixed-buttons {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .question {
+            margin-bottom: 20px;
+        }
+        .question textarea {
+            margin-bottom: 10px;
+        }
+        .field-section {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+        }
+        .field-section h4 {
+            margin-top: 0;
+            color: #4a90e2;
+            font-weight: bold;
+        }
+        .btn-primary {
+            background-color: #6f42c1;
+            border-color: #6f42c1;
+        }
+        .question-list {
+            margin-left: 20px;
+        }
+        .button-group {
+            display: flex;
+            gap: 5px; /* Space between buttons */
+        }
+        .question-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .question-text {
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .edit-question-btn, .remove-question-btn {
+            cursor: pointer;
+            font-size: 1rem;
+            color: #6c757d; /* Default gray color */
+            transition: color 0.2s;
+        }
+        .edit-question-btn:hover {
+            color: #007bff; /* Blue on hover for edit */
+        }
+        .remove-question-btn:hover {
+            color: #dc3545; /* Red on hover for delete */
+        }
+        .edit-input {
+            display: none;
+            width: 100%;
+            margin-right: 10px;
+            flex-grow: 1;
+        }
+        .edit-input.active {
+            display: block;
+        }
+        .question-entry.editing .question-text {
+            display: none;
+        }
+        .question-entry.editing .edit-input {
+            display: block; /* Ensure the textarea is visible when editing */
+        }
+        .save-edit-btn {
+            display: none;
+            margin-left: 5px;
+        }
+        .question-entry.editing .save-edit-btn {
+            display: inline-block;
+        }
+    </style>
+{% endblock %}
+
+{% block js_link %}
+    <script src="{% static 'plugins/custom/datatables/datatables.bundle.js' %}"></script>
+    <script src="{% static 'plugins/custom/wavesurfer/wavesurfer.min.js' %}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css"> <!-- Add Bootstrap Icons -->
+{% endblock %}
+
+{% block main %}
+<div id="successMessage" class="alert alert-success text-center" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); width: 20%; z-index: 1000;"></div>
+<div id="errorMessage" class="alert alert-danger text-center" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); width: 20%; z-index: 1000;"></div>
+<div id="existingQuestionsModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1001;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 20px; border-radius: 5px; width: 50%;">
+        <h4>Existing Questions</h4>
+        <div id="existingQuestionsContent" style="max-height: 300px; overflow-y: auto; margin-top: 10px;"></div>
+        <button onclick="document.getElementById('existingQuestionsModal').style.display = 'none'" style="margin-top: 10px;" class="btn btn-secondary">Close</button>
+    </div>
+</div>
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar py-3 py-lg-6">
+        <div id="kt_app_toolbar_container" class="app-container container-fluid d-flex flex-stack">
+            <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3"></div>
+        </div>
+    </div>
+    <div id="kt_app_content" class="app-content flex-column-fluid">
+        <div id="kt_app_content_container" class="app-container container-fluid">
+            <div class="row g-5 gx-xl-10 mb-5 mb-xl-10">
+                <div class="col-xxl-6" style="margin-top:0;">
+                    <form>
+                        <div class="card card-flush h-xl-100">
+                            <div class="card-header pt-5 d-flex justify-content-center align-items-center">
+                                <h3 class="card-title text-center w-100">
+                                    <span class="card-label fw-bold text-dark">Add your Instructions</span>
+                                </h3>
+                            </div>
+
+                            <div class="card-header pt-5 d-flex align-items-center">
+                                <div class="dropdown w-20">
+                                    <button type="button" class="btn btn-secondary dropdown-toggle w-100" data-bs-toggle="dropdown">
+                                        Select Field
+                                    </button>
+                                    <ul class="dropdown-menu" id="dropdownMenu"></ul>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="showFieldInput()">
+                                    <i class="bi bi-plus-lg"></i> Add New Field
+                                </button>
+                            </div>
+
+                            <div id="fieldInputContainer" class="mt-3 card-header pt-5" style="display: none;">
+                                <input type="text" id="newFieldInput" class="form-control form-control-sm d-inline-block w-50" placeholder="Enter field name">
+                                <button type="button" class="btn btn-sm btn-success ms-2" onclick="addField()">Submit</button>
+                            </div>
+
+                            <div class="card-body">
+                                <div id="questionsContainer"></div>
+                                <div class="card-body text-center mt-3">
+                                    <button type="button" class="btn btn-success" id="saveInstructionsBtn" onclick="saveInstructions()" style="display: none; margin-left: 10px;">Save Changes</button>
+                                    <button type="button" class="btn btn-secondary" id="goBackBtn" onclick="goBack()" style="margin-left: 10px;">Go Back</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    const uploadForAqmUrl = "{% url 'upload-for-aqm' %}";
+    let instructions = {};
+    let originalInstructions = {}; // Store the original instructions
+    let displayedFields = new Set();
+    let pendingQuestions = {}; // Temporary storage for unsaved questions
+
+    // Fetch saved instructions from the server
+    async function loadSavedInstructions() {
+        try {
+            const timestamp = new Date().getTime();
+            const response = await fetch(`/load-instructions/?t=${timestamp}`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCSRFToken(),
+                    "Cache-Control": "no-cache, no-store, must-revalidate",
+                    "Pragma": "no-cache",
+                    "Expires": "0"
+                }
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+            console.log("Loaded instructions from server:", data);
+
+            // Ensure instructions is always an object, handle unexpected data
+            if (typeof data === 'object' && data !== null) {
+                instructions = data;
+                originalInstructions = JSON.parse(JSON.stringify(data)); // Deep copy of original instructions
+            } else {
+                console.warn("Invalid data received, setting instructions to empty object:", data);
+                instructions = {};
+                originalInstructions = {};
+            }
+            updateDropdownMenu();
+        } catch (error) {
+            console.error("Error loading instructions:", error);
+            instructions = {};
+            originalInstructions = {};
+            updateDropdownMenu();
+        }
+    }
+
+    function showFieldInput() {
+        document.getElementById("fieldInputContainer").style.display = "block";
+    }
+
+    function addField() {
+        let inputField = document.getElementById("newFieldInput");
+        let fieldName = inputField.value.trim();
+
+        if (fieldName) {
+            if (!(fieldName in instructions)) {
+                instructions[fieldName] = {};
+                pendingQuestions[fieldName] = {}; // Initialize pending questions for new field
+            }
+            updateDropdownMenu();
+            inputField.value = "";
+            document.getElementById("fieldInputContainer").style.display = "none";
+        } else {
+            alert("Please enter a valid field name.");
+        }
+    }
+
+    function updateDropdownMenu() {
+        let dropdownMenu = document.getElementById("dropdownMenu");
+        dropdownMenu.innerHTML = "";
+
+        let placeholderItem = document.createElement("li");
+        placeholderItem.innerHTML = `<a class="dropdown-item" href="javascript:void(0)" disabled>Select a Field</a>`;
+        dropdownMenu.appendChild(placeholderItem);
+
+        if (instructions && typeof instructions === 'object' && Object.keys(instructions).length > 0) {
+            for (let fieldName in instructions) {
+                let listItem = document.createElement("li");
+                listItem.innerHTML = `<a class="dropdown-item" href="javascript:void(0)" onclick="showQuestionSection('${fieldName}')">${fieldName}</a>`;
+                dropdownMenu.appendChild(listItem);
+                console.log(`Added field to dropdown: ${fieldName}`);
+            }
+        } else {
+            console.log("No fields to add to dropdown");
+        }
+
+        const dropdownButton = document.querySelector('#kt_app_content_container .dropdown button');
+        if (Object.keys(instructions).length > 0) {
+            dropdownButton.textContent = Object.keys(instructions)[0] || "Select Field";
+            showQuestionSection(Object.keys(instructions)[0]); // Auto-display first field
+        } else {
+            dropdownButton.textContent = "Select Field";
+        }
+    }
+
+    function showQuestionSection(fieldName) {
+        if (displayedFields.has(fieldName)) return;
+
+        let questionsContainer = document.getElementById("questionsContainer");
+        let fieldSection = document.createElement("div");
+        fieldSection.classList.add("field-section");
+        fieldSection.id = `${fieldName}_section`;
+
+        let fieldTitle = document.createElement("h4");
+        fieldTitle.textContent = fieldName.replace(/_/g, " ");
+        fieldSection.appendChild(fieldTitle);
+
+        let questionList = document.createElement("div");
+        questionList.classList.add("question-list");
+        questionList.id = `${fieldName}_questions`;
+
+        let buttonGroup = document.createElement("div");
+        buttonGroup.classList.add("button-group");
+
+        let addQuestionBtn = document.createElement("button");
+        addQuestionBtn.type = "button";
+        addQuestionBtn.classList.add("btn", "btn-primary", "mt-2");
+        addQuestionBtn.textContent = "+ Add Question";
+        addQuestionBtn.onclick = function () {
+            createQuestionEntry(questionList, fieldName);
+        };
+
+        let showExistingQuestionsBtn = document.createElement("button");
+        showExistingQuestionsBtn.type = "button";
+        showExistingQuestionsBtn.classList.add("btn", "btn-secondary", "mt-2");
+        showExistingQuestionsBtn.textContent = "Show Existing Questions";
+        showExistingQuestionsBtn.onclick = function () {
+            showExistingQuestions(fieldName);
+        };
+
+        let removeFieldBtn = document.createElement("button");
+        removeFieldBtn.type = "button";
+        removeFieldBtn.classList.add("btn", "btn-danger", "mt-2");
+        removeFieldBtn.textContent = "Remove Field";
+        removeFieldBtn.style = "margin-left:47%";
+        removeFieldBtn.onclick = function () {
+            removeField(fieldName);
+        };
+
+        buttonGroup.appendChild(addQuestionBtn);
+        buttonGroup.appendChild(showExistingQuestionsBtn);
+        buttonGroup.appendChild(removeFieldBtn);
+
+        fieldSection.appendChild(questionList);
+        fieldSection.appendChild(buttonGroup);
+        questionsContainer.appendChild(fieldSection);
+
+        displayedFields.add(fieldName);
+
+        // Show the Save Instructions button when a field is selected
+        document.getElementById("saveInstructionsBtn").style.display = "inline-block";
+    }
+
+    function createQuestionEntry(container, fieldName) {
+        let questionDiv = document.createElement("div");
+        questionDiv.classList.add("question");
+
+        let textarea = document.createElement("textarea");
+        textarea.classList.add("form-control");
+        textarea.rows = 1;
+        textarea.placeholder = `Enter question for ${fieldName.replace(/_/g, " ")}...`;
+
+        // Remove onblur event to prevent real-time updates
+        // textarea.onblur = function () { updateFieldQuestions(fieldName); };
+
+        let removeBtn = document.createElement("button");
+        removeBtn.classList.add("btn", "btn-danger", "mt-2");
+        removeBtn.textContent = "Remove";
+        removeBtn.style.marginLeft = "5px";
+        removeBtn.onclick = function () {
+            questionDiv.remove();
+            // No update to instructions here; handled on save
+        };
+
+        questionDiv.appendChild(textarea);
+        questionDiv.appendChild(removeBtn);
+        container.appendChild(questionDiv);
+
+        // Initialize pending questions if not present
+        if (!pendingQuestions[fieldName]) {
+            pendingQuestions[fieldName] = {};
+        }
+    }
+
+    function updatePendingQuestions(fieldName) {
+        let questionList = document.getElementById(`${fieldName}_questions`);
+        if (!questionList) return;
+
+        let textareas = questionList.getElementsByTagName("textarea");
+        let newPendingQuestions = {};
+
+        // Copy existing pending questions
+        if (pendingQuestions[fieldName]) {
+            Object.assign(newPendingQuestions, pendingQuestions[fieldName]);
+        }
+
+        // Update or add questions from current textareas
+        Array.from(textareas).forEach(textarea => {
+            let questionText = textarea.value.trim();
+            if (questionText) {
+                newPendingQuestions[questionText] = "Yes/No";
+            }
+        });
+
+        pendingQuestions[fieldName] = newPendingQuestions;
+    }
+
+    async function showExistingQuestions(fieldName) {
+        try {
+            // Use only the saved instructions, not pending changes
+            const existingQuestions = instructions[fieldName] || {};
+            let id = 1;
+            let questionsContent = '';
+            if (Object.keys(existingQuestions).length > 0) {
+                questionsContent = Object.keys(existingQuestions)
+                    .map(question => {
+                        return `
+                            <div class="question-entry" data-field="${fieldName}" data-question="${question}"> <!-- Use unescaped question -->
+                                <span class="question-text">${id++}) ${question} : ${existingQuestions[question]}</span>
+                                <div class="action-buttons">
+                                    <i class="edit-question-btn bi bi-pencil" onclick="editQuestion('${fieldName}', '${question}')"></i>
+                                    <i class="remove-question-btn bi bi-trash" onclick="removeQuestion('${fieldName}', '${question}')"></i>
+                                    <small> </small>
+                                </div>
+                                <textarea class="edit-input form-control" rows="1">${question}</textarea>
+                                <button class="save-edit-btn btn btn-sm btn-success" onclick="saveEditedQuestion('${fieldName}', '${question}')">Save</button>
+                            </div>
+                        `;
+                    })
+                    .join('');
+            } else {
+                questionsContent = '<p>No existing questions found.</p>';
+            }
+
+            document.getElementById('existingQuestionsContent').innerHTML = questionsContent;
+            document.getElementById('existingQuestionsModal').style.display = 'block';
+        } catch (error) {
+            console.error("Error displaying existing questions:", error);
+            document.getElementById('existingQuestionsContent').innerHTML = `<p>Error loading questions: ${error.message}</p>`;
+            document.getElementById('existingQuestionsModal').style.display = 'block';
+        }
+    }
+
+    function editQuestion(fieldName, question) {
+        try {
+            let questionEntry = document.querySelector(`.question-entry[data-field="${fieldName}"][data-question="${question}"]`);
+            if (!questionEntry) {
+                // Fallback: Search by the current displayed text if the original query fails
+                const displayedQuestions = document.querySelectorAll(`.question-entry[data-field="${fieldName}"] .question-text`);
+                displayedQuestions.forEach(q => {
+                    const displayedText = q.textContent.split(':')[0].trim().split(') ')[1];
+                    if (displayedText === question) {
+                        questionEntry = q.closest('.question-entry');
+                    }
+                });
+                if (!questionEntry) {
+                    console.error(`Question entry not found for field: ${fieldName}, question: ${question}`);
+                    return;
+                }
+            }
+
+            const questionText = questionEntry.querySelector('.question-text');
+            const editInput = questionEntry.querySelector('.edit-input');
+            const saveButton = questionEntry.querySelector('.save-edit-btn');
+
+            if (!questionText || !editInput || !saveButton) {
+                console.error('One or more elements not found:', { questionText, editInput, saveButton });
+                return;
+            }
+
+            console.log('Toggling edit mode for:', question);
+            questionEntry.classList.add('editing');
+            editInput.value = question; // Set the textarea value to the current question
+            editInput.classList.add('active'); // Ensure the textarea is visible
+            editInput.focus(); // Focus on the textarea for immediate editing
+        } catch (error) {
+            console.error("Error in editQuestion:", error);
+            showErrorMessage(`Error entering edit mode: ${error.message}`);
+        }
+    }
+
+    async function saveEditedQuestion(fieldName, originalQuestion) {
+        const questionEntry = document.querySelector(`.question-entry[data-field="${fieldName}"][data-question="${originalQuestion}"]`);
+        const editInput = questionEntry.querySelector('.edit-input');
+        const newQuestion = editInput.value.trim();
+
+        if (!newQuestion) {
+            // If the new question is empty, revert to the original state
+            questionEntry.classList.remove('editing');
+            showErrorMessage("Question cannot be empty.");
+            return;
+        }
+
+        if (newQuestion !== originalQuestion) {
+            try {
+                // Update the instructions object with the new question text
+                if (instructions[fieldName] && instructions[fieldName][originalQuestion]) {
+                    const answer = instructions[fieldName][originalQuestion];
+                    delete instructions[fieldName][originalQuestion];
+                    instructions[fieldName][newQuestion] = answer;
+                    console.log(`Edited question "${originalQuestion}" to "${newQuestion}"`, instructions);
+
+                    // Update the UI with the new question text
+                    const questionNumber = questionEntry.querySelector('.question-text').textContent.split(') ')[0];
+                    questionEntry.querySelector('.question-text').textContent = `${questionNumber}) ${newQuestion} : ${answer}`;
+                    // Update data-question with the unescaped new question
+                    questionEntry.setAttribute('data-question', newQuestion);
+
+                    // Save changes to server immediately
+                    await saveInstructionsToServer();
+                    showSuccessMessage("Question edited successfully!");
+                }
+            } catch (error) {
+                console.error("Error editing question:", error);
+                showErrorMessage(`Error editing question: ${error.message}`);
+                // Revert to the original state on error
+                showExistingQuestions(fieldName);
+            }
+        }
+
+        // Exit editing mode
+        questionEntry.classList.remove('editing');
+        editInput.classList.remove('active');
+    }
+
+    async function removeQuestion(fieldName, question) {
+        try {
+            // Remove the question from the instructions object
+            if (instructions[fieldName] && instructions[fieldName][question]) {
+                delete instructions[fieldName][question];
+                console.log(`Removed question "${question}" from field "${fieldName}"`, instructions);
+
+                // Only remove the field if no questions remain
+                if (Object.keys(instructions[fieldName]).length === 0) {
+                    delete instructions[fieldName];
+                }
+
+                // Save changes to server immediately
+                await saveInstructionsToServer();
+                showSuccessMessage("Question removed successfully!");
+
+                // Refresh the modal content to reflect the updated questions
+                showExistingQuestions(fieldName);
+                // Update the dropdown menu in case the field was removed
+                updateDropdownMenu();
+            } else {
+                console.warn(`Question "${question}" not found in field "${fieldName}"`);
+            }
+        } catch (error) {
+            console.error("Error removing question:", error);
+            showErrorMessage(`Error removing question: ${error.message}`);
+        }
+    }
+
+    async function removeField(fieldName) {
+        if (confirm(`Are you sure you want to delete the field "${fieldName}" and all its questions?`)) {
+            try {
+                console.log("Attempting to remove field:", fieldName);
+                if (instructions.hasOwnProperty(fieldName)) {
+                    delete instructions[fieldName];
+                    console.log("Field removed from instructions:", instructions);
+
+                    // Remove the field section from the DOM
+                    const fieldSection = document.getElementById(`${fieldName}_section`);
+                    if (fieldSection) {
+                        fieldSection.remove();
+                        displayedFields.delete(fieldName);
+                        console.log("Field section removed from DOM");
+                    } else {
+                        console.warn("Field section not found in DOM");
+                    }
+
+                    // Update the dropdown menu to reflect the removed field
+                    updateDropdownMenu();
+                    console.log("Dropdown menu updated");
+
+                    // Save the updated instructions to the server immediately
+                    await saveInstructionsToServer();
+                    console.log("Instructions saved to server");
+                    showSuccessMessage(`Field "${fieldName}" deleted successfully!`);
+                } else {
+                    console.warn(`Field "${fieldName}" not found in instructions`);
+                }
+            } catch (error) {
+                console.error("Error removing field:", error);
+                showErrorMessage(`Error removing field: ${error.message}`);
+            }
+        } else {
+            console.log("Field removal cancelled by user");
+        }
+    }
+
+    async function saveInstructionsToServer() {
+        try {
+            console.log("Saving instructions to server:", instructions);
+            const response = await fetch("/save-instructions/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCSRFToken()
+                },
+                body: JSON.stringify(instructions)
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            console.log("Save response:", data);
+
+            if (data.status !== 200) {
+                throw new Error(`Unexpected response status: ${data.status || 'unknown'} - ${data.message || 'No message'}`);
+            }
+
+            // Update originalInstructions to reflect the new saved state
+            originalInstructions = JSON.parse(JSON.stringify(instructions));
+            console.log("originalInstructions updated:", originalInstructions);
+        } catch (error) {
+            console.error("Error saving instructions to server:", error);
+            throw error; // Re-throw to be caught by the calling function
+        }
+    }
+
+    async function saveInstructions() {
+        // Update pendingQuestions with the latest textarea content
+        for (let fieldName of displayedFields) {
+            updatePendingQuestions(fieldName);
+        }
+
+        // Merge pendingQuestions into instructions
+        for (let fieldName in pendingQuestions) {
+            if (displayedFields.has(fieldName)) {
+                instructions[fieldName] = { ...instructions[fieldName], ...pendingQuestions[fieldName] };
+                // Clear pending questions after merging (will be cleared after successful save)
+            }
+        }
+
+        // Check if there are any changes compared to the original instructions
+        const hasChanges = JSON.stringify(instructions) !== JSON.stringify(originalInstructions);
+
+        if (!hasChanges) {
+            alert("Nothing to save!");
+            // Revert pendingQuestions to prevent partial updates
+            for (let fieldName in pendingQuestions) {
+                if (!instructions[fieldName]) instructions[fieldName] = {};
+                instructions[fieldName] = { ...instructions[fieldName] }; // Reset to saved state
+            }
+            return;
+        }
+
+        console.log("Final Instructions being sent:", instructions);
+
+        try {
+            await saveInstructionsToServer();
+            // Clear pendingQuestions after successful save
+            for (let fieldName in pendingQuestions) {
+                pendingQuestions[fieldName] = {};
+            }
+            showSuccessMessage("Instructions saved successfully!");
+        } catch (error) {
+            console.error("Error saving instructions:", error);
+            showErrorMessage(`Error saving instructions: ${error.message}`);
+            // Revert instructions on error to prevent data loss
+            for (let fieldName in pendingQuestions) {
+                if (instructions[fieldName]) {
+                    instructions[fieldName] = { ...originalInstructions[fieldName] || {} };
+                }
+            }
+        }
+    }
+
+    function goBack() {
+        window.location.href = uploadForAqmUrl;
+    }
+
+    function showSuccessMessage(message) {
+        let successMessage = document.getElementById("successMessage");
+        successMessage.textContent = message;
+        successMessage.style.display = "block";
+        setTimeout(() => {
+            successMessage.style.display = "none";
+        }, 3000);
+    }
+
+    function showErrorMessage(message) {
+        let errorMessage = document.getElementById("errorMessage");
+        errorMessage.textContent = message;
+        errorMessage.style.display = "block";
+        setTimeout(() => {
+            errorMessage.style.display = "none";
+        }, 5000);
+    }
+
+    function getCSRFToken() {
+        let cookieValue = document.cookie.split("; ").find(row => row.startsWith("csrftoken"));
+        return cookieValue ? cookieValue.split("=")[1] : "";
+    }
+
+    document.addEventListener("DOMContentLoaded", async function () {
+        await loadSavedInstructions();
+        // Ensure Go Back button is visible on page load
+        document.getElementById("goBackBtn").style.display = "inline-block";
+    });
+</script>
+{% endblock %}

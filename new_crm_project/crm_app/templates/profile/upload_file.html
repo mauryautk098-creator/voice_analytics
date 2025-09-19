@@ -1,0 +1,288 @@
+{% extends 'layouts/master.html' %}
+{% load static %}
+
+{% block style %}
+<link href="{% static 'plugins/custom/datatables/datatables.bundle.css' %}" rel="stylesheet" type="text/css" />
+<style>
+    #languageDropdownContainer {
+        margin-top: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block js_link %}
+<script src="{% static 'plugins/custom/datatables/datatables.bundle.js' %}"></script>
+<script src="{% static 'plugins/custom/wavesurfer/wavesurfer.min.js' %}"></script>
+<script src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs" type="module"></script>
+{% endblock %}
+
+{% block main %}
+<div id="successMessage" class="alert alert-success text-center" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+        width: 20%; z-index: 1000;">
+</div>
+
+<div id="ajaxLoader" style="display: none;">
+    <img src="{% static 'loader.gif' %}" alt="Loading..." />
+</div>
+
+<div class="text-start" style="margin-left: 30px">
+    <h2>Call Analytical Engine</h2>
+</div>
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar py-3 py-lg-6">
+        <div id="kt_app_toolbar_container" class="app-container container-fluid d-flex flex-stack">
+            <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3">
+            </div>
+        </div>
+    </div>
+    <div id="kt_app_content" class="app-content flex-column-fluid">
+        <div id="kt_app_content_container" class="app-container container-fluid">
+            <div class="row g-5 gx-xl-10 mb-5 mb-xl-10">
+                <div class="col-xxl-12">
+                    <form id="uploadForm" method="POST" action="{% url 'store-upload-file' %}"
+                        enctype="multipart/form-data">
+                        <div class="card card-flush h-xl-100">
+                            <div class="card-header pt-5">
+                                <h3 class="card-title align-items-start flex-column text-center">
+                                    <span class="card-label fw-bold text-dark">File Upload</span>
+                                </h3>
+                            </div>
+                            {% csrf_token %}
+                            <input type="hidden" id="requestId" name="requestId" value="{{ request_id }}">
+                            <div class="align-items-center" style="margin: 0 25px 25px 25px; padding-top:5px;">
+                                <div class="form-group">
+                                    <label for="excelFile" class="form-label">Choose Files to Upload</label>
+                                    <input type="file" class="form-control" id="excelFile" name="excelFile[]"
+                                        accept=".mp3, .m4a, .wav" multiple>
+                                    <small> </small>
+                                </div>
+                            </div>
+                            <input type="hidden" id="voiceToTextEngine" name="voiceToTextEngine" value="">
+                            <input type="hidden" id="LLMEngine" name="LLMEngine" value="">
+                            <input type="hidden" id="selectedLanguage" name="selectedLanguage" value="">
+                            <input type="hidden" id="selectedFields" name="selectedFields" value="">
+                            <button type="submit" id="kt_modal_new_target_submit" class="btn btn-primary"
+                                style="margin-left:25px; margin-right:25px; margin-bottom:20px">
+                                <span class="indicator-label">Upload Files</span>
+                                <span class="indicator-progress" style="display: none;">
+                                    Please wait... <span
+                                        class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                                </span>
+                            </button>
+                            <div class="alert alert-warning mt-3" id="alertMessage" style="display: none; width: 25% ">
+                                Please upload a file</div>
+                        </div>
+                    </form>
+                    <ul id="processingStatus" style="margin: 20px;"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="../../static/js/scripts.bundle.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const successMsg = document.getElementById("successMessage");
+        const fileInput = document.getElementById("excelFile");
+
+        const requestId = Date.now().toString() + Math.random().toString(36).substr(2, 9);
+        document.getElementById('requestId').value = requestId;
+
+        function updateHiddenInputs() {
+            const savedSettings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const selectedFields = JSON.parse(localStorage.getItem('selectedFields') || '[]');
+            console.log('selectedFields:', selectedFields);
+
+            document.getElementById('voiceToTextEngine').value = savedSettings.voiceToTextEngine || 'Deepgram';
+            document.getElementById('selectedLanguage').value = savedSettings.selectedLanguage || 'English';
+            document.getElementById('LLMEngine').value = savedSettings.LLMEngine || 'LLAMA';
+            document.getElementById('selectedFields').value = selectedFields.join(',') || '';
+            
+        }
+
+        updateHiddenInputs();
+        document.addEventListener('settingsUpdated', function () {
+            updateHiddenInputs();
+        });
+
+        document.getElementById("uploadForm").addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            $('#kt_modal_new_target_submit .indicator-label').hide();
+            $('#kt_modal_new_target_submit .indicator-progress').show();
+            $('#kt_modal_new_target_submit').attr('disabled', true);
+
+            setTimeout(() => {
+                $('#kt_modal_new_target_submit .indicator-label').show();
+                $('#kt_modal_new_target_submit .indicator-progress').hide();
+                $('#kt_modal_new_target_submit').attr('disabled', false);
+            }, 35000);
+
+            var inputFile = document.getElementById("excelFile");
+            var llmEngine = document.getElementById("LLMEngine").value;
+            var voiceLanguage = document.getElementById("selectedLanguage").value;
+            var uploadBtn = document.getElementById("kt_modal_new_target_submit");
+
+            if (inputFile.files.length > 10) {
+                alert("You can upload a maximum of 10 files at a time.");
+                return;
+            }
+            if (!inputFile.files.length) {
+                alert("Please choose a file");
+                return;
+            }
+            if (!llmEngine) {
+                alert("Please choose an LLM from Settings");
+                return;
+            }
+            if (!voiceLanguage) {
+                alert("Please choose a translation language from Settings");
+                return;
+            }
+            if (llmEngine === 'Qwen') {
+                alert('Qwen is currently under setup! Please go with Llama model.');
+                return;
+            }
+
+            // ✅ Disable upload button
+            uploadBtn.disabled = true;
+
+            var formData = new FormData(this);
+            var req = new XMLHttpRequest();
+            req.open("POST", "{% url 'store-upload-file' %}", true);
+
+            req.onload = function () {
+                uploadBtn.disabled = false;
+
+                if (req.status === 200) {
+                    const jsonObj = JSON.parse(req.response);
+                    const filenames = jsonObj.output_data.map(d => d.filename);
+                    const taskId = jsonObj.task_id;
+                    document.getElementById('voiceToTextEngine').value = savedSettings.voiceToTextEngine || 'Deepgram';
+                    pollTaskStatus(taskId);
+                    
+                    if (voiceToTextEngine === "Azure") {
+                        pollAzureTask(taskId);
+                    }
+                    sessionStorage.setItem("request_id", jsonObj.request_id);
+                    sessionStorage.setItem("successMessage", "Files uploaded successfully!");
+                    sessionStorage.setItem("aud_name", jsonObj.aud_name);
+                    sessionStorage.setItem("final_excel", jsonObj.final_excel);
+                    sessionStorage.setItem("output_data", JSON.stringify(jsonObj.output_data));
+
+                    // ✅ Show success message (non-blocking)
+                    const successMsg = document.createElement('div');
+                    successMsg.className = "alert alert-success mt-3";
+                    successMsg.style.width = "35%";
+                    successMsg.innerText = "✅ Upload started in background. You can continue using the app.";
+                    document.getElementById("uploadForm").appendChild(successMsg);
+
+                    // ✅ Start polling for each file
+                    filenames.forEach(pollProcessingStatus);
+                } else {
+                    alert("Something went wrong. Please try again.");
+                }
+            };
+
+            req.onerror = function () {
+                uploadBtn.disabled = false;
+                alert("Upload failed. Please try again.");
+            };
+
+            req.send(formData);
+        });
+
+
+        function handleUploadComplete(uploadedFilenames) {
+            uploadedFilenames.forEach(filename => {
+                pollProcessingStatus(filename);
+            });
+        }
+
+        function pollProcessingStatus(filename) {
+            const statusItem = document.createElement('li');
+            statusItem.textContent = `Processing ${filename}...`;
+            document.getElementById('processingStatus').appendChild(statusItem);
+
+            const interval = setInterval(() => {
+                fetch(`/analysis-status/${encodeURIComponent(filename)}/`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.status === "done") {
+                            statusItem.textContent = `✅ Done: ${filename}`;
+                            clearInterval(interval);
+                        } else if (data.status === "failed") {
+                            statusItem.textContent = `❌ Failed: ${filename}`;
+                            clearInterval(interval);
+                        } else {
+                            statusItem.textContent = `⏳ Processing: ${filename}`;
+                        }
+                    })
+                    .catch(err => {
+
+
+                        statusItem.textContent = `⚠️ Error checking status for ${filename}`;
+                        clearInterval(interval);
+                    });
+            }, 5000);
+        }
+    });
+
+    function pollTaskStatus(taskId) {
+        const statusItem = document.createElement('li');
+        statusItem.textContent = `⏳ Processing started...`;
+        document.getElementById('processingStatus').appendChild(statusItem);
+
+        const interval = setInterval(() => {
+            fetch(`/task-status/${taskId}/`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === "SUCCESS") {
+                        statusItem.textContent = `✅ Processing completed!`;
+                        clearInterval(interval);
+                        // Optionally refresh AQM data here
+                    } else if (data.status === "FAILURE") {
+                        statusItem.textContent = `❌ Processing failed`;
+                        clearInterval(interval);
+                    } else {
+                        statusItem.textContent = `⏳ Status: ${data.status}`;
+                    }
+                })
+                .catch(() => {
+                    statusItem.textContent = `⚠️ Error checking task status`;
+                    clearInterval(interval);
+                });
+        }, 5000);  // poll every 5s
+    }
+
+    const pollAzureTask = (taskId) => {
+    const interval = setInterval(() => {
+        fetch(`/check_azure_task_status/?task_id=${taskId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "completed") {
+                    clearInterval(interval);
+                    successMsg.innerText = "✅ Azure audio processed successfully!";
+                    successMsg.style.display = "block";
+                    fileInput.value = "";
+                }
+            });
+    }, 3000);
+};
+
+// Inside your existing form submit:
+if (voiceToTextEngine === "Azure") {
+    pollAzureTask(data.task_id);  // you'll need to pass this from backend response
+}
+
+
+
+
+
+</script>
+{% endblock %}

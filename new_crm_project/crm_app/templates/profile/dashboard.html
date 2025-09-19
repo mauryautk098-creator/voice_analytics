@@ -1,0 +1,735 @@
+{% extends 'layouts/master.html' %}
+{% load static %}
+{% load json_tags %}
+
+{% block style %}
+    <link href="{% static 'plugins/new_theme_custom/datatables/datatables.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'plugins/new_theme_custom/vis-timeline/vis-timeline.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'plugins/new_theme_global/plugins.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'css/style.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <style>
+        /* Adjust text wrapping for most columns */
+        #recent_uploads_table td {
+            word-break: break-word;
+            white-space: normal;
+        }
+        /* Specific styles for Audio Name column to truncate and show tooltip */
+        #recent_uploads_table td.audio-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px; /* Matches min-w-200px of the column */
+        }
+        /* Add padding to table cells for better spacing */
+        #recent_uploads_table td, #recent_uploads_table th {
+            padding: 0.75rem 1rem; /* Increased padding for better spacing */
+        }
+    </style>
+{% endblock %}
+
+{% block js_link %}
+    <script src="{% static 'plugins/custom/datatables/datatables.bundle.js' %}"></script>
+    <script src="{% static 'plugins/new_theme_custom/vis-timeline/vis-timeline.bundle.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+{% endblock %}
+
+{% block main %}
+
+<div id="kt_app_toolbar" class="app-toolbar py-3 py-lg-6">
+    <!--begin::Toolbar container-->
+    <div id="kt_app_toolbar_container" class="app-container container-xxl d-flex flex-stack">
+        <!--begin::Page title-->
+        <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3">
+            <!--begin::Title-->
+            <h1 class="page-heading d-flex text-dark fw-bold fs-3 flex-column justify-content-center my-0">Call Analysis</h1>
+            <!--end::Title-->
+            <!--begin::Breadcrumb-->
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0 pt-1">
+                <!--begin::Item-->
+                <li class="breadcrumb-item text-muted">
+                    <span class="breadcrumb-item text-muted">Home</span>
+                </li>
+                <li class="breadcrumb-item">
+                    <span class="bullet bg-gray-400 w-5px h-2px"></span>
+                </li>
+                <li class="breadcrumb-item text-muted">Dashboards</li>
+                <!--end::Item-->
+            </ul>
+            <!--end::Breadcrumb-->
+        </div>
+        <!--end::Page title-->
+    </div>
+    <!--end::Toolbar container-->
+</div>
+    <!--begin::Content-->
+    <div id="kt_app_content" class="app-content flex-column-fluid">
+        <!--begin::Content container-->
+        <div id="kt_app_content_container" class="app-container container-xxl">
+            <!--begin::Row-->
+            <div class="row g-5 g-xl-10 mb-5 mb-xl-10">
+                <!--begin::Col-->
+                <div class="col-xl-3">
+                    <!--begin::Card widget 3-->
+                    <div class="card card-flush bgi-no-repeat bgi-size-contain bgi-position-x-end" style="background-color: #E76448;background-image:url('../../static/uploads/shapes/wave-bg-red.svg')">
+                        <!--begin::Header-->
+                        <div class="card-header pt-5 mb-3">
+                            <!--begin::Icon-->
+
+                            <!--end::Icon-->
+                            <div class="fw-bold fs-6 text-white" style="margin-left:23px;">
+                                <span class="d-block" style="margin-left: -9px;">Total Number of Calls</span>
+                                <span class="d-block" style="margin-left: 30px;">Analyzed</span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                                <span class="fs-3hx text-white fw-bold me-6" style="margin-left: 85px; margin-top: -20px; margin-bottom: 20px;">{{ total_calls }}</span>
+                            </div><!--end::Header-->
+                        <!--begin::Card body-->
+
+                        <!--end::Card body-->
+                        <!--begin::Card footer-->
+                        <div class="card-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.3);background: rgba(0, 0, 0, 0.15);">
+                            <!--begin::Progress-->
+                            <div class="fw-bold text-white py-2" style="margin-bottom: 20px;">
+                                <span class="fs-1">{{ today_calls }}</span>
+                                <span class="fd-5 opacity-50" style="margin-left: 70px ">Calls Today</span>
+                            </div>
+                            <!--end::Progress-->
+                        </div>
+                        <!--end::Card footer-->
+                    </div>
+                    <!--end::Card widget 3-->
+                </div>
+
+                <!--end::Col-->
+                <!--begin::Col-->
+                <div class="col-xl-3">
+                    <!--begin::Card widget 3-->
+                    <div class="card card-flush bgi-no-repeat bgi-size-contain bgi-position-x-end" style="background-color: #2E5FAA;background-image:url('../../static/uploads/shapes/wave-bg-purple.svg')">
+                        <!--begin::Header-->
+                        <div class="card-header pt-5 mb-3">
+                            <!--begin::Icon-->
+
+                            <!--end::Icon-->
+                                <div class="fw-bold fs-6 text-white" style="margin-left: 20px">
+                                    <span class="d-block">Average Compliance</span>
+                                    <span class="d-block align-items-center" style="margin-left: 50px;">Rate</span>
+
+                                </div>
+                        </div>
+                        <!--end::Header-->
+                        <div class="d-flex align-items-center" style="margin-left:23px;">
+                                <span class="fs-3hx text-white fw-bold me-6" style="margin-left: 25px;margin-top: -20px;margin-bottom: 20px;">{{ overall_compliance_rate }}%</span>
+                            </div><!--begin::Card body-->
+
+                        <!--end::Card body-->
+                        <!--begin::Card footer-->
+                        <div class="card-footer" style="border-top: 1px solid rgba(255, 255, 255, 0.3);background: rgba(0, 0, 0, 0.15);">
+                            <!--begin::Progress-->
+                            <div class="fw-bold text-white py-2">
+                                <span class="fs-1">{{ compliance_count_today }}%</span>
+                                <span class="fs-6 opacity-50" style="margin-left: 0;">Compliance</span>
+                                <span class="fs-6 opacity-50" style="margin-left: 100;">Today</span>
+                            </div>
+                            <!--end::Progress-->
+                        </div>
+                        <!--end::Card footer-->
+                    </div>
+                    <!--end::Card widget 3-->
+                </div>
+                <!--end::Col-->
+
+                <!--begin::Performance Card-->
+                <div class="col-xl-6">
+                    <div class="card card-flush overflow-hidden h-md-100">
+                        <!--begin::Header-->
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-dark">Quality Score by Team</span>
+                                <span class="text-gray-400 mt-1 fw-semibold fs-6">{{ today_calls }} Calls today</span>
+                            </h3>
+                        </div>
+                        <!--end::Header-->
+
+                        <!--begin::Card body-->
+                        <div class="card-body align-items-end p-0">
+                            <div id="line_chart" class="min-h-auto w-100 ps-4 pe-6" style="height: 200px; cursor: crosshair;"></div>
+                        </div>
+                        <!--end::Card body-->
+                    </div>
+                </div>
+                <!--end::Performance Card-->
+            </div>
+
+            <!--end::Row-->
+            <!--begin::Row-->
+            <div class="row g-5 g-xl-10 mb-5 mb-xl-10">
+                <!--begin::Col-->
+                <div class="col-xl-6">
+                    <!--begin::Card-->
+                    <div class="card card-flush h-lg-100">
+                        <!--begin::Header-->
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-dark">Compliance Violation Breakdown</span>
+                                <span class="text-gray-400 mt-1 fw-semibold fs-6">Today's compliance violation</span>
+                            </h3>
+                        </div>
+                        <!--end::Header-->
+
+                        <!--begin::Body-->
+                        <div class="card-body d-flex align-items-end pt-6">
+                            <div class="row align-items-center mx-0 w-100">
+                                <!--begin::Labels Col-->
+                                <div class="col-7 px-0">
+                                    <div class="d-flex flex-column content-justify-center">
+                                        <div class="d-flex fs-6 fw-semibold align-items-center mb-4">
+                                            <div class="bullet me-3" style="border-radius: 3px; width: 12px; height: 12px; background-color: #521138"></div>
+                                            <div class="fs-5 fw-bold text-gray-600 me-5">Greeting & Introduction:</div>
+                                            <div class="ms-auto fw-bolder text-gray-700 text-end">{{ violation_breakdown.Greeting_and_Introduction }}%</div>
+                                        </div>
+                                        <div class="d-flex fs-6 fw-semibold align-items-center mb-4">
+                                            <div class="bullet me-3" style="border-radius: 3px; width: 12px; height: 12px; background-color: #E76448"></div>
+                                            <div class="fs-5 fw-bold text-gray-600 me-5">Improper Language:</div>
+                                            <div class="ms-auto fw-bolder text-gray-700 text-end">{{ violation_breakdown.Improper_Language }}%</div>
+                                        </div>
+                                        <div class="d-flex fs-6 fw-semibold align-items-center mb-4">
+                                            <div class="bullet me-3" style="border-radius: 3px; width: 12px; height: 12px; background-color: #D1DD72 "></div>
+                                            <div class="fs-5 fw-bold text-gray-600 me-5">Lack of Politeness:</div>
+                                            <div class="ms-auto fw-bolder text-gray-700 text-end">{{ violation_breakdown.Lack_of_Politeness }}%</div>
+                                        </div>
+                                        <div class="d-flex fs-6 fw-semibold align-items-center">
+                                            <div class="bullet me-3" style="border-radius: 3px; width: 12px; height: 12px; background-color: #1C5038"></div>
+                                            <div class="fs-5 fw-bold text-gray-600 me-5">Other:</div>
+                                            <div class="ms-auto fw-bolder text-gray-700 text-end">{{ violation_breakdown.Other }}%</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!--end::Labels Col-->
+
+                                <!--begin::Chart Col-->
+                                <div class="col-5 d-flex justify-content-end px-0">
+                                    {% if today_calls > 0 %}
+                                        <div id="kt_compliance_pie_chart" class="min-h-auto h-150px w-150px" data-kt-size="150"></div>
+                                    {% else %}
+                                        <div class="text-gray-400 fw-semibold fs-6" style="margin-left: 40px">No compliance data available for today.</div>
+                                    {% endif %}
+                                </div>
+                                <!--end::Chart Col-->
+                            </div>
+                        </div>
+                        <!--end::Body-->
+                    </div>
+                    <!--end::Card-->
+                </div>
+                <!--end::Col-->
+
+                <div class="col-xl-6">
+                    <!--begin::Card widget-->
+                    <div class="card card-flush h-lg-100">
+                        <!--begin::Header-->
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-dark">Sentiment Distribution</span>
+                                <span class="text-gray-400 mt-1 fw-semibold fs-6">Today's call sentiments</span>
+                            </h3>
+                        </div>
+                        <!--end::Header-->
+
+                        <!--begin::Body-->
+                        <div class="card-body d-flex align-items-end pt-6">
+                            <div class="row align-items-center mx-0 w-100">
+                                <!--begin::Labels Col-->
+                                <div class="col-7 px-0">
+                                    <div class="d-flex flex-column content-justify-center">
+                                        <div class="d-flex fs-6 fw-semibold align-items-center mb-4">
+                                            <div class="bullet me-3" style="border-radius: 3px; width: 12px; height: 12px; background-color: #D1DD72"></div>
+                                            <div class="fs-5 fw-bold text-gray-600 me-5">Positive:</div>
+                                            <div class="ms-auto fw-bolder text-gray-700 text-end">{{ sentiment_distribution.POSITIVE }}%</div>
+                                        </div>
+                                        <div class="d-flex fs-6 fw-semibold align-items-center mb-4">
+                                            <div class="bullet me-3" style="border-radius: 3px; width: 12px; height: 12px; background-color: #E76448"></div>
+                                            <div class="fs-5 fw-bold text-gray-600 me-5">Negative:</div>
+                                            <div class="ms-auto fw-bolder text-gray-700 text-end">{{ sentiment_distribution.NEGATIVE }}%</div>
+                                        </div>
+                                        <div class="d-flex fs-6 fw-semibold align-items-center mb-4">
+                                            <div class="bullet me-3" style="border-radius: 3px; width: 12px; height: 12px; background-color: #F39690"></div>
+                                            <div class="fs-5 fw-bold text-gray-600 me-5">Neutral:</div>
+                                            <div class="ms-auto fw-bolder text-gray-700 text-end">{{ sentiment_distribution.NEUTRAL }}%</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!--end::Labels Col-->
+
+                                <!--begin::Chart Col-->
+                                <div class="col-5 d-flex justify-content-end px-0">
+                                    {% if today_calls > 0 %}
+                                    <div id="kt_sentiment_donut_chart" class="min-h-auto h-150px w-150px" data-kt-size="150"></div>
+                                    {% else %}
+                                        <div class="text-gray-400 fw-semibold fs-6" style="margin-left: 40px; margin-bottom: 20px">No sentiment data available for today.</div>
+                                    {% endif %}
+                                </div>
+                                <!--end::Chart Col-->
+                            </div>
+                        </div>
+                        <!--end::Body-->
+                    </div>
+                    <!--end::Card widget-->
+                </div>
+                <!--end::Col-->
+            </div>
+
+            <!--begin::Row for Recent Uploads-->
+            <div class="row g-5 g-xl-10 mb-5 mb-xl-10">
+                <div class="col-xl-12">
+                    <div class="card card-flush h-xl-100">
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-dark">Recent Uploads</span>
+                                <span class="text-gray-400 mt-1 fw-semibold fs-6">Latest audio files brief analysis</span>
+                            </h3>
+                        </div>
+                        <div class="card-body pt-6">
+                            <div class="table-responsive">
+                                <table class="table table-row-dashed align-middle gs-0 gy-3 my-0" id="recent_uploads_table">
+                                    <thead class="fs-7 fw-bold text-gray-400 border-bottom-0">
+                                        <tr>
+                                            <th class="p-0 pb-3 min-w-200px text-start">Audio Name</th>
+                                            <th class="p-0 pb-3 min-w-150px text-center">Intent</th>
+                                            <th class="p-0 pb-3 min-w-150px text-center">Sentiment</th>
+                                            <th class="p-0 pb-3 min-w-150px text-center">Emotion</th>
+                                            <th class="p-0 pb-3 w-50px text-end">View</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="fw-6 fw-semibold text-gray-600">
+                                        {% for audio in audios %}
+                                            {% if audio.json_data %}
+                                                {% with json_data=audio.json_data|safe|parse_json %}
+                                                    <tr>
+                                                        <td class="audio-name text-start" title="{{ audio.audio_name }}" style="cursor: pointer;">{{ audio.audio_name }}</td>
+                                                        <td class="text-center">{% if json_data.one_word_intent %}{{ json_data.one_word_intent }}{% elif json_data.intent.one_word_intent %}{{ json_data.intent.one_word_intent }}{% else %}N/A{% endif %}</td>
+                                                        <td class="text-center">{% if json_data.one_word_sentiment %}{{ json_data.one_word_sentiment|capfirst }}{% elif json_data.sentiment.one_word_sentiment %}{{ json_data.sentiment.one_word_sentiment|capfirst }}{% else %}N/A{% endif %}</td>
+                                                        <td class="text-center">
+                                                            {% if json_data.emotions %}
+                                                                {% for emotion in json_data.emotions %}
+                                                                    {{ emotion.speaker }}: {{ emotion.emotions|default:"N/A"|capfirst }}{% if not forloop.last %}, {% endif %}
+                                                                {% endfor %}
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+                                                        <td class="text-end">
+                                                            <a href="{% url 'index' %}?audio_name={{ audio.audio_name|urlencode }}" target="_blank" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary w-30px h-30px">
+                                                                <i class="ki-duotone ki-black-right fs-2 text-gray-500"></i>
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                {% endwith %}
+                                            {% else %}
+                                                <tr>
+                                                    <td class="audio-name text-start" title="{{ audio.audio_name }}" style="cursor: pointer;">{{ audio.audio_name }}</td>
+                                                    <td class="text-center">N/A</td>
+                                                    <td class="text-center">N/A</td>
+                                                    <td class="text-center">N/A</td>
+                                                    <td class="text-end">
+                                                        <a href="{% url 'index' %}?audio_name={{ audio.audio_name|urlencode }}" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary w-30px h-30px">
+                                                            <i class="ki-duotone ki-black-right fs-2 text-gray-500"></i>
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="5" class="text-center">No recent uploads available.</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                <!--begin::Pagination-->
+                                {% if audios.has_other_pages %}
+                                    <nav aria-label="Page navigation">
+                                        <ul class="pagination justify-content-end">
+                                            {% if audios.has_previous %}
+                                                <li class="page-item">
+                                                    <a class="page-link" href="?page={{ audios.previous_page_number }}" aria-label="Previous">
+                                                        <span aria-hidden="true">«</span>
+                                                    </a>
+                                                </li>
+                                            {% else %}
+                                                <li class="page-item disabled">
+                                                    <a class="page-link" href="#" aria-label="Previous">
+                                                        <span aria-hidden="true">«</span>
+                                                    </a>
+                                                </li>
+                                            {% endif %}
+
+                                            {% for num in audios.paginator.page_range %}
+                                                {% if audios.number == num %}
+                                                    <li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+                                                {% else %}
+                                                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                                                {% endif %}
+                                            {% endfor %}
+
+                                            {% if audios.has_next %}
+                                                <li class="page-item">
+                                                    <a class="page-link" href="?page={{ audios.next_page_number }}" aria-label="Next">
+                                                        <span aria-hidden="true">»</span>
+                                                    </a>
+                                                </li>
+                                            {% else %}
+                                                <li class="page-item disabled">
+                                                    <a class="page-link" href="#" aria-label="Next">
+                                                        <span aria-hidden="true">»</span>
+                                                    </a>
+                                                </li>
+                                            {% endif %}
+                                        </ul>
+                                    </nav>
+                                {% endif %}
+                                <!--end::Pagination-->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--end::Row-->
+
+            <!-- ApexCharts Script -->
+            <script>
+                document.addEventListener("DOMContentLoaded", function () {
+                    // Performance line chart (Quality Score)
+                    var qualityScoreOptions = {
+                        series: [{
+                            name: 'Avg. Quality Score',
+                            data: {{ last_7_days_scores|safe }}  // e.g., [65.3, 70.2, ..., 82.1]
+                        }],
+                        chart: {
+                            type: 'area',
+                            height: 200,
+                            toolbar: {
+                                show: false
+                            },
+                            zoom: {
+                                enabled: false
+                            }
+                        },
+                        colors: ['#1C5038'],
+                        stroke: {
+                            curve: 'smooth',
+                            width: 3
+                        },
+                        fill: {
+                            type: 'gradient',
+                            gradient: {
+                                shadeIntensity: 1,
+                                opacityFrom: 0.4,
+                                opacityTo: 0.1,
+                                stops: [15, 100, 100]
+                            }
+                        },
+                        markers: {
+                            size: 5,
+                            colors: ['#1C5038'],
+                            strokeColors: '#fff',
+                            strokeWidth: 2,
+                            hover: {
+                                size: 7
+                            }
+                        },
+                        tooltip: {
+                            shared: false,
+                            intersect: true,
+                            style: {
+                                fontSize: '14px'
+                            },
+                            marker: {
+                                fillColors: ['#1C5038']
+                            },
+                            custom: function({ series, seriesIndex, dataPointIndex, w }) {
+                                return `
+                                    <div class="px-2 py-1">
+                                        <strong>${w.globals.labels[dataPointIndex]}</strong><br/>
+                                        <span style="color: #1C5038;">●</span>
+                                        <strong> Avg. Quality Score:</strong> ${series[seriesIndex][dataPointIndex]}%
+                                    </div>
+                                `;
+                            }
+                        },
+                        dataLabels: {
+                            enabled: false
+                        },
+                        xaxis: {
+                            categories: {{ last_7_days_dates|safe }},  // e.g., ["May 20", "May 21", ..., "May 26"]
+                            labels: {
+                                style: {
+                                    colors: '#9ca3af',
+                                    fontSize: '13px'
+                                }
+                            }
+                        },
+                        yaxis: {
+                            min: 0,
+                            max: 100,
+                            tickAmount: 8,
+                            // tickValues: [0, 14, 29, 43, 57, 71, 86, 100],
+                            labels: {
+                                style: {
+                                    colors: '#9ca3af',
+                                    fontSize: '13px'
+                                },
+                                formatter: function (val) {
+                                    return val + "%";
+                                }
+                            }
+                        },
+                        grid: {
+                            strokeDashArray: 5
+                        },
+                        responsive: [{
+                            breakpoint: undefined,
+                            options: {
+                                chart: {
+                                    width: '100%',
+                                    height: 200
+                                }
+                            }
+                        }]
+                    };
+
+                    var qualityScoreChart = new ApexCharts(document.querySelector("#line_chart"), qualityScoreOptions);
+                    qualityScoreChart.render();
+
+                    // Compliance violation pie chart
+                    var compliancePieOptions = {
+                        chart: {
+                            type: 'pie',
+                            height: 150,
+                            width: 150
+                        },
+                        series: [
+                            {{ violation_breakdown.Greeting_and_Introduction|default:"0.0" }},
+                            {{ violation_breakdown.Improper_Language|default:"0.0" }},
+                            {{ violation_breakdown.Lack_of_Politeness|default:"0.0" }},
+                            {{ violation_breakdown.Other|default:"0.0" }}
+                        ],
+                        labels: ['Greeting and Introduction', 'Improper Language', 'Lack of Politeness', 'Other'],
+                        colors: ['#521138', '#E76448', '#D1DD72', '#1C5038'],
+                        legend: {
+                            show: false
+                        },
+                        dataLabels: {
+                            enabled: false
+                        },
+                        tooltip: {
+                            y: {
+                                formatter: function (val) {
+                                    return val + "%";
+                                }
+                            }
+                        },
+                        responsive: [{
+                            breakpoint: undefined,
+                            options: {
+                                chart: {
+                                    width: 150,
+                                    height: 150
+                                }
+                            }
+                        }],
+                        noData: {
+                            text: 'No data available',
+                            align: 'center',
+                            verticalAlign: 'middle',
+                            style: {
+                                color: '#9ca3af',
+                                fontSize: '14px'
+                            }
+                        }
+                    };
+
+                    var compliancePieChart = new ApexCharts(document.querySelector("#kt_compliance_pie_chart"), compliancePieOptions);
+                    compliancePieChart.render();
+
+                    // Sentiment distribution donut chart
+                    var sentimentDonutOptions = {
+                        chart: {
+                            type: 'donut',
+                            height: 150,
+                            width: 150
+                        },
+                        series: [
+                            {{ sentiment_distribution.POSITIVE|default:"0.0" }},
+                            {{ sentiment_distribution.NEGATIVE|default:"0.0" }},
+                            {{ sentiment_distribution.NEUTRAL|default:"0.0" }}
+                        ],
+                        labels: ['Positive', 'Negative', 'Neutral'],
+                        colors: ['#D1DD72', '#E76448', '#F39690'],
+                        legend: {
+                            show: false
+                        },
+                        dataLabels: {
+                            enabled: false
+                        },
+                        tooltip: {
+                            y: {
+                                formatter: function (val) {
+                                    return val + "%"
+                                }
+                            }
+                        },
+                        responsive: [{
+                            breakpoint: undefined,
+                            options: {
+                                chart: {
+                                    width: 150,
+                                    height: 150
+                                }
+                            }
+                        }],
+                        noData: {
+                            text: 'No data available',
+                            align: 'center',
+                            verticalAlign: 'middle',
+                            style: {
+                                color: '#9ca3af',
+                                fontSize: '14px'
+                            }
+                        }
+                    };
+
+                    var sentimentDonutChart = new ApexCharts(document.querySelector("#kt_sentiment_donut_chart"), sentimentDonutOptions);
+                    sentimentDonutChart.render();
+
+                    // Handle window resize to ensure charts redraw correctly
+                    window.addEventListener('resize', function() {
+                        qualityScoreChart.updateOptions({
+                            chart: {
+                                width: '100%',
+                                height: 200
+                            }
+                        });
+                        compliancePieChart.updateOptions({
+                            chart: {
+                                width: 150,
+                                height: 150
+                            }
+                        });
+                        sentimentDonutChart.updateOptions({
+                            chart: {
+                                width: 150,
+                                height: 150
+                            }
+                        });
+                    });
+                });
+            </script>
+
+            <!-- DataTables Script for Recent Uploads -->
+            <script>
+                "use strict";
+                var KTDatatablesRecentUploads = function() {
+                    var table;
+                    var datatable;
+
+                    var initDatatable = function() {
+                        datatable = $(table).DataTable({
+                            "info": false,
+                            'order': [],
+                            'pageLength': 5,
+                            'ordering': false,
+                            'paging': false,  // Disable DataTables' paging as we use Django's pagination
+                            'searching': true
+                        });
+                    }
+
+                    var handleSearchDatatable = () => {
+                        const filterSearch = document.querySelector('[data-kt-filter="search"]');
+                        filterSearch.addEventListener('keyup', function(e) {
+                            datatable.search(e.target.value).draw();
+                        });
+                    }
+
+                    return {
+                        init: function() {
+                            table = document.querySelector('#recent_uploads_table');
+                            if (!table) return;
+                            initDatatable();
+                            handleSearchDatatable();
+                        }
+                    };
+                }();
+
+                KTUtil.onDOMContentLoaded(function() {
+                    KTDatatablesRecentUploads.init();
+                });
+            </script>
+        </div>
+        <!--end::Content container-->
+    </div>
+    <!--end::Content-->
+{% endblock %}
+
+{% block script %}
+    <script src="{% static 'plugins/global/plugins.bundle.js' %}"></script>
+    <script src="{% static 'js/new_theme_js/scripts.bundle.js' %}"></script>
+    <script src="{% static 'js/new_theme_js/widgets.bundle.js' %}"></script>
+    <script src="{% static 'js/new_theme_js/custom/widgets.js' %}"></script>
+    <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/percent.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/radar.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/map.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/geodata/worldLow.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/geodata/continentsLow.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/geodata/usaLow.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/geodata/worldTimeZonesLow.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/geodata/worldTimeZoneAreasLow.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const savedSettings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            const selectedFields = JSON.parse(localStorage.getItem('selectedFields') || '[]');
+
+            console.log("Dashboard: Loaded localStorage settings", savedSettings);
+            console.log("Dashboard: Selected fields", selectedFields);
+
+            // Initialize dropdowns with saved values
+            const voiceToTextDropdown = document.getElementById('dropdownButton');
+            const languageDropdown = document.getElementById('languageDropdownButton');
+            const llmDropdown = document.getElementById('LlmDropdownButton');
+
+            if (voiceToTextDropdown) {
+                voiceToTextDropdown.textContent = savedSettings.voiceToTextEngine || 'Select Engine';
+            }
+            if (languageDropdown) {
+                languageDropdown.textContent = savedSettings.selectedLanguage || 'Select Language';
+            }
+            if (llmDropdown) {
+                llmDropdown.textContent = savedSettings.LLMEngine || 'Select LLM';
+            }
+        });
+
+        document.addEventListener('settingsUpdated', function (e) {
+            const updatedSettings = e.detail;
+            console.log("Dashboard: Received updated settings", updatedSettings);
+
+            // Update dropdowns with new values
+            const voiceToTextDropdown = document.getElementById('dropdownButton');
+            const languageDropdown = document.getElementById('languageDropdownButton');
+            const llmDropdown = document.getElementById('LlmDropdownButton');
+
+            if (voiceToTextDropdown) {
+                voiceToTextDropdown.textContent = updatedSettings.voiceToTextEngine || 'Select Engine';
+            }
+            if (languageDropdown) {
+                languageDropdown.textContent = updatedSettings.selectedLanguage || 'Select Language';
+            }
+            if (llmDropdown) {
+                llmDropdown.textContent = updatedSettings.LLMEngine || 'Select LLM';
+            }
+        });
+    </script>
+
+{% endblock %}

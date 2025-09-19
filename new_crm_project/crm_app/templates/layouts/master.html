@@ -1,0 +1,1042 @@
+{% load static %}
+<html lang="en">
+<head>
+    <base href="" />
+    <title>Audit</title>
+    <meta charset="utf-8" />
+    <link rel="shortcut icon" href="{% static 'Uploads/logos/cogent_fav_icon.png' %}" />
+<!--    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700" />-->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@100..900&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+    <link href="{% static 'plugins/global/plugins.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'css/style.bundle.css' %}" rel="stylesheet" type="text/css" />
+    {% block style %}{% endblock %}
+    <script src="{% static 'plugins/global/plugins.bundle.js' %}"></script>
+    <script src="{% static 'js/scripts.bundle.js' %}"></script>
+    {% block js_link %}{% endblock %}
+    <style>
+        .loader {
+            position: fixed;
+            left: 0px;
+            top: 0px;
+            width: 100%;
+            height: 100%;
+            opacity: 0.8;
+            z-index: 9999;
+            background: url('../../static/loader.gif') center no-repeat #1f1e1e;
+        }
+        .loaderDefault {
+            position: fixed;
+            left: 0px;
+            top: 0px;
+            width: 100%;
+            height: 100%;
+            opacity: 0.8;
+            z-index: 9999;
+            background: url('../../static/loader.gif') center no-repeat #1f1e1e;
+
+        }
+        .field-checkbox {
+            margin-bottom: 12px;
+        }
+        .question-checkbox {
+            margin-left: 20px;
+            margin-bottom: 3px;
+        }
+        .field-checkbox {
+            margin-bottom: 8px;
+        }
+        .question-block {
+            margin-top: 8px;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            width: 60%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .close-icon {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            font-size: 20px;
+            z-index: 1004;
+        }
+        .question-textarea {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .question-textarea textarea {
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        .remove-question:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .existing-questions-card {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ebedf3;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+        .existing-questions-card.active {
+            display: block;
+        }
+        .question-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            padding: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        .question-text {
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .edit-question-btn, .remove-question-btn {
+            cursor: pointer;
+            font-size: 1rem;
+            color: #6c757d;
+            transition: color 0.2s;
+        }
+        .edit-question-btn:hover {
+            color: #007bff;
+        }
+        .remove-question-btn:hover {
+            color: #dc3545;
+        }
+        .edit-input {
+            display: none;
+            width: 100%;
+            margin-right: 10px;
+            flex-grow: 1;
+        }
+        .edit-input.active {
+            display: block;
+        }
+        .question-entry.editing .question-text {
+            display: none;
+        }
+        .question-entry.editing .edit-input {
+            display: block;
+        }
+        .save-edit-btn {
+            display: none;
+            margin-left: 5px;
+        }
+        .question-entry.editing .save-edit-btn {
+            display: inline-block;
+        }
+        .fields-table-container {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        #kt_app_body {
+            font-family: "Plus Jakarta Sans", sans-serif !important;
+        }
+        
+    </style>
+</head>
+<body id="kt_app_body" data-kt-app-layout="dark-sidebar" data-kt-app-header-fixed="true"
+    data-kt-app-sidebar-enabled="true" data-kt-app-sidebar-fixed="true" data-kt-app-sidebar-hoverable="true"
+    data-kt-app-sidebar-push-header="true" data-kt-app-sidebar-push-toolbar="true"
+    data-kt-app-sidebar-push-footer="true" data-kt-app-toolbar-enabled="true" data-kt-app-aside-fixed="false"
+    class="app-default">
+    <script>
+        var defaultThemeMode = "light";
+        var themeMode;
+        if (document.documentElement) {
+            if (document.documentElement.hasAttribute("data-bs-theme-mode")) {
+                themeMode = document.documentElement.getAttribute("data-bs-theme-mode");
+            } else {
+                if (localStorage.getItem("data-bs-theme") !== null) {
+                    themeMode = localStorage.getItem("data-bs-theme");
+                } else {
+                    themeMode = defaultThemeMode;
+                }
+            }
+            if (themeMode === "system") {
+                themeMode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            }
+            document.documentElement.setAttribute("data-bs-theme", themeMode);
+        }
+    </script>
+    <div class="loaderDefault"></div>
+    <div class="loader" style="display: none;" id="ajaxLoader"></div>
+    <div class="d-flex flex-column flex-root app-root" id="kt_app_root">
+        <div class="app-page flex-column flex-column-fluid" id="kt_app_page">
+            {% include 'layouts/nav.html' %}
+            <div class="app-wrapper flex-column flex-row-fluid" id="kt_app_wrapper">
+                {% include 'layouts/sidebar.html' %}
+                <div class="app-main flex-column flex-row-fluid" id="kt_app_main">
+                    {% block main %}{% endblock %}
+                    <div id="kt_app_footer" class="app-footer">
+                        <div class="app-container container-fluid d-flex flex-column flex-md-row flex-center flex-md-stack py-3">
+                            <div class="text-dark order-2 order-md-1">
+                                <span class="text-muted fw-semibold me-1">©2025 All rights reserved: Cogent E-Services Limited</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% block aside %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1001;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 20px; border-radius: 5px; width: 60%; min-width: 400px; max-height: 80vh; overflow-y: auto;">
+            <div class="card card-flush">
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column text-center">
+                        <span class="card-label fw-bold text-dark">Settings</span>
+                    </h3>
+                </div>
+                <div class="card-body" style="padding-left: 25px; padding-top: 5px;">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="voiceToText" class="form-label">Voice To Text Engine</label>
+                            <div class="dropdown" id="voiceToText">
+                                <button type="button" class="btn btn-secondary dropdown-toggle w-100" data-bs-toggle="dropdown" id="dropdownButton" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    Select Engine
+                                </button>
+                                <ul class="dropdown-menu" id="dropdownMenu" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="javascript:void(0)" data-value="Azure">Azure</a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0)" data-value="Deepgram">Deepgram</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="selectLanguage" class="form-label">Language of Translation</label>
+                            <div class="dropdown" id="selectLanguage">
+                                <button type="button" class="btn btn-secondary dropdown-toggle w-100" data-bs-toggle="dropdown" id="languageDropdownButton" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    Select Language
+                                </button>
+                                <ul class="dropdown-menu" id="languageDropdownMenu" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="javascript:void(0)" data-value="English">English</a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0)" data-value="Hindi">Hindi</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="selectLLM" class="form-label">Choose LLM</label>
+                            <div class="dropdown" id="selectLLM">
+                                <button type="button" class="btn btn-secondary dropdown-toggle w-100" data-bs-toggle="dropdown" id="LlmDropdownButton" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    Select LLM
+                                </button>
+                                <ul class="dropdown-menu" id="LlmDropdownMenu" style="min-width: 200px;">
+                                    <li><a class="dropdown-item" href="javascript:void(0)" llm-value="LLAMA">LLAMA</a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0)" llm-value="Qwen">Qwen</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <h4 class="card-title fw-bold mb-3" style="padding-top: 10px;padding-bottom: 7px;">Optional Settings</h4>
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="caeInstructionsToggle" onchange="localStorage.setItem('caeInstructions', this.checked ? 'true' : 'false')">
+                                <label class="form-check-label" for="caeInstructionsToggle">Show AQM Section with Call Analytical Engine</label>
+                            </div>
+                        </div>
+                        <h4 class="card-title fw-bold mb-3" style="padding-top: 10px">Manage</h4>
+                        <div class="d-flex justify-content-left" style="padding-top: 10px;">
+                            <button type="button" class="btn btn-light-primary me-8" id="addInstructionsButton">
+                                <i class="bi bi-plus-lg"></i> Parameter
+                            </button>
+                            <button type="button" class="btn btn-light-primary" id="selectFieldButton">
+                                Instructions
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top: 10px; text-align: center;">
+                <button type="button" class="btn btn-primary" id="settingsSave">Save</button>
+                <button type="button" class="btn btn-secondary" id="settingsClose">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parameter Modal -->
+    <div id="parameterModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1002;">
+        <div class="modal-content" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 800px; max-height: 80vh; overflow-y: auto;">
+            <div class="card card-flush">
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column text-center">
+                        <span class="card-label fw-bold text-dark">Manage Parameter</span>
+                    </h3>
+                </div>
+                <div class="card-body" style="padding-left: 25px; padding-top: 5px;">
+                    <div class="mb-3 d-flex">
+                        <input type="text" id="newFieldName" class="form-control me-2" placeholder="Enter new parameter name">
+                        <button type="button" class="btn btn-primary" id="addFieldButton">Add</button>
+                    </div>
+                    <div class="fields-table-container">
+                        <table class="table table-bordered" id="fieldsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Field Name</th>
+                                    <th>Created On</th>
+                                    <th>Created By</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fieldsTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top: 10px; text-align: center;">
+                <button type="button" class="btn btn-secondary" id="parameterClose">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Questions Modal -->
+    <div id="questionsModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1003;">
+        <div class="modal-content" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+            <span class="close-icon" id="questionsClose">×</span>
+            <div class="card card-flush">
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column text-center">
+                        <span class="card-label fw-bold text-dark" id="questionsModalTitle"></span>
+                    </h3>
+                </div>
+                <div class="card-body" style="padding-left: 25px; padding-top: 5px;">
+                    <div id="questionsList">
+                        <!-- Populated with new question textareas -->
+                        <div class="question-textarea">
+                            <textarea class="form-control" placeholder="Enter new question" rows="1"></textarea>
+                            <button type="button" class="btn btn-sm btn-primary me-2 add-question"><i class="bi bi-plus-lg"></i></button>
+                            <button type="button" class="btn btn-sm btn-danger remove-question"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="existing-questions-card" id="existingQuestionsCard">
+                        <h4>Existing Questions</h4>
+                        <div id="existingQuestionsList"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top: 10px; text-align: center;">
+                <button type="button" class="btn btn-primary" id="questionsSave">Save</button>
+                <button type="button" class="btn btn-secondary ms-2" id="showExistingQuestions">Show Existing Questions</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Select Field Modal -->
+    <div id="selectFieldModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1002;">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: white; padding: 20px; border-radius: 5px; width: 450px; max-height: 80vh; overflow-y: auto;">
+            <div class="card card-flush">
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column text-center">
+                        <span class="card-label fw-bold text-dark">Select Instructions</span>
+                    </h3>
+                </div>
+                <div class="card-body" id="selectFieldContent" style="padding-left: 25px; padding-top: 5px;">
+                    <!-- Checkboxes for fields will be populated here -->
+                </div>
+            </div>
+            <div style="margin-top: 10px; text-align: center;">
+                <button type="button" class="btn btn-primary" id="selectFieldSubmit">Submit</button>
+                <button type="button" class="btn btn-secondary" id="selectFieldClose">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Consolidated JavaScript -->
+    <script>
+        window.appSettings = {
+            getSettings: function() {
+                return JSON.parse(localStorage.getItem('appSettings')) || {
+                    voiceToTextEngine: 'Deepgram',
+                    selectedLanguage: 'English',
+                    LLMEngine: 'LLAMA',
+                    useInstructionsCAE: false
+                };
+            },
+            setSettings: function(settings) {
+                localStorage.setItem('appSettings', JSON.stringify(settings));
+                window.appSettings = { ...window.appSettings, getSettings: () => settings };
+            }
+        };
+
+        $(window).on('load', function() {
+            $('.loaderDefault').fadeOut();
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const settingsToggle = document.getElementById('kt_header_settings_toggle');
+            const settingsModal = document.getElementById('settingsModal');
+            const settingsSave = document.getElementById('settingsSave');
+            const settingsClose = document.getElementById('settingsClose');
+            const caeToggle = document.getElementById('caeInstructionsToggle');
+            const addInstructionsButton = document.getElementById('addInstructionsButton');
+            const selectFieldButton = document.getElementById('selectFieldButton');
+            const selectFieldModal = document.getElementById('selectFieldModal');
+            const selectFieldContent = document.getElementById('selectFieldContent');
+            const selectFieldSubmit = document.getElementById('selectFieldSubmit');
+            const selectFieldClose = document.getElementById('selectFieldClose');
+            const parameterModal = document.getElementById('parameterModal');
+            const parameterClose = document.getElementById('parameterClose');
+            const addFieldButton = document.getElementById('addFieldButton');
+            const newFieldName = document.getElementById('newFieldName');
+            const fieldsTableBody = document.getElementById('fieldsTableBody');
+            const questionsModal = document.getElementById('questionsModal');
+            const questionsClose = document.getElementById('questionsClose');
+            const questionsSave = document.getElementById('questionsSave');
+            const showExistingQuestions = document.getElementById('showExistingQuestions');
+            const questionsModalTitle = document.getElementById('questionsModalTitle');
+            const questionsList = document.getElementById('questionsList');
+            const existingQuestionsCard = document.getElementById('existingQuestionsCard');
+            const existingQuestionsList = document.getElementById('existingQuestionsList');
+
+            const voiceToTextDropdown = document.getElementById('dropdownButton');
+            const languageDropdown = document.getElementById('languageDropdownButton');
+            const llmDropdown = document.getElementById('LlmDropdownButton');
+
+            // Load saved settings
+            let savedSettings = window.appSettings.getSettings();
+
+            // Function to update dropdown button text
+            function updateDropdownButton(dropdownBtn, value) {
+                dropdownBtn.textContent = value || 'Select ' + dropdownBtn.id.replace('Button', '').replace('Dropdown', '');
+            }
+
+            // General function to refresh UI components
+            function refreshUI() {
+                const settings = window.appSettings.getSettings();
+                updateDropdownButton(voiceToTextDropdown, settings.voiceToTextEngine);
+                updateDropdownButton(languageDropdown, settings.selectedLanguage);
+                updateDropdownButton(llmDropdown, settings.LLMEngine);
+                caeToggle.checked = settings.useInstructionsCAE;
+
+                // Refresh other modals if open
+                if (parameterModal.style.display === 'block') {
+                    loadFields();
+                }
+                if (questionsModal.style.display === 'block') {
+                    const fieldName = questionsModalTitle.textContent;
+                    loadQuestions(fieldName);
+                    if (existingQuestionsCard.classList.contains('active')) {
+                        showExistingQuestions.click();
+                    }
+                }
+
+                // notify upload pages to reflect the changed settins
+                const settingsUpdatedEvent = new CustomEvent('settingsUpdated', {
+                    detail: settings
+                });
+                document.dispatchEvent(settingsUpdatedEvent);
+            }
+
+            // Initialize dropdowns with saved values
+            updateDropdownButton(voiceToTextDropdown, savedSettings.voiceToTextEngine);
+            updateDropdownButton(languageDropdown, savedSettings.selectedLanguage);
+            updateDropdownButton(llmDropdown, savedSettings.LLMEngine);
+
+            // Initialize toggle state
+            if (savedSettings.useInstructionsCAE !== undefined) {
+                localStorage.setItem('caeInstructions', savedSettings.useInstructionsCAE ? 'true' : 'false');
+                caeToggle.checked = savedSettings.useInstructionsCAE;
+            } else if (localStorage.getItem('caeInstructions') === 'true') {
+                caeToggle.checked = true;
+            } else {
+                caeToggle.checked = false;
+            }
+
+            // Settings modal toggle
+            if (settingsToggle && settingsModal) {
+                settingsToggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    settingsModal.style.display = 'block';
+                });
+            }
+
+            // Save settings
+            if (settingsSave) {
+                settingsSave.addEventListener('click', function() {
+                    const voiceToText = voiceToTextDropdown.textContent.trim();
+                    const language = languageDropdown.textContent.trim();
+                    const llm = llmDropdown.textContent.trim();
+
+                    if (voiceToText === 'Select Engine' || language === 'Select Language' || llm === 'Select LLM') {
+                        toastr.error('Please select a value for all dropdowns before saving.');
+                        return;
+                    }
+
+                    const settings = {
+                        voiceToTextEngine: voiceToText,
+                        selectedLanguage: language,
+                        LLMEngine: llm,
+                        useInstructionsCAE: caeToggle.checked
+                    };
+                    window.appSettings.setSettings(settings);
+
+                    refreshUI(); // Refresh all UI components
+                    settingsModal.style.display = 'none';
+                    toastr.success('Settings saved successfully.');
+                });
+            }
+
+            // Close settings modal
+            if (settingsClose) {
+                settingsClose.addEventListener('click', function() {
+                    settingsModal.style.display = 'none';
+                });
+            }
+
+            // Dropdown event listeners
+            document.querySelectorAll("#dropdownMenu .dropdown-item").forEach(item => {
+                item.addEventListener("click", function(event) {
+                    event.preventDefault();
+                    const selectedEngine = this.getAttribute("data-value");
+                    document.getElementById("dropdownButton").textContent = selectedEngine;
+
+                    // Update appSettings immediately
+                    const settings = window.appSettings.getSettings();
+                    settings.voiceToTextEngine = selectedEngine;
+                    window.appSettings.setSettings(settings);
+                    refreshUI(); // Refresh UI to reflect the change
+                });
+            });
+
+            document.querySelectorAll("#languageDropdownMenu .dropdown-item").forEach(item => {
+                item.addEventListener("click", function(event) {
+                    event.preventDefault();
+                    const selectedLanguage = this.getAttribute("data-value");
+                    document.getElementById("languageDropdownButton").textContent = selectedLanguage;
+
+                    // Update appSettings immediately
+                    const settings = window.appSettings.getSettings();
+                    settings.selectedLanguage = selectedLanguage;
+                    window.appSettings.setSettings(settings);
+                    refreshUI(); // Refresh UI to reflect the change
+                });
+            });
+
+            document.querySelectorAll("#LlmDropdownMenu .dropdown-item").forEach(item => {
+                item.addEventListener("click", function(event) {
+                    event.preventDefault();
+                    const selectedLLMEngine = this.getAttribute("llm-value");
+                    document.getElementById("LlmDropdownButton").textContent = selectedLLMEngine;
+
+                    // Update appSettings immediately
+                    const settings = window.appSettings.getSettings();
+                    settings.LLMEngine = selectedLLMEngine;
+                    window.appSettings.setSettings(settings);
+                    refreshUI(); // Refresh UI to reflect the change
+                });
+            });
+
+            // Parameter modal toggle
+            if (addInstructionsButton) {
+                addInstructionsButton.addEventListener('click', function() {
+                    loadFields();
+                    parameterModal.style.display = 'block';
+                });
+            }
+
+            // Close parameter modal
+            if (parameterClose) {
+                parameterClose.addEventListener('click', function() {
+                    parameterModal.style.display = 'none';
+                });
+            }
+
+            // Add new field
+            if (addFieldButton && newFieldName) {
+                addFieldButton.addEventListener('click', async function() {
+                    const fieldName = newFieldName.value.trim();
+                    if (!fieldName) {
+                        toastr.error('Please enter a field name.');
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('/load-instructions/', {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                        });
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        const instructions = await response.json();
+
+                        if (instructions[fieldName]) {
+                            toastr.error('Field name already exists.');
+                            return;
+                        }
+
+                        const createdOn = new Date().toLocaleString();
+                        instructions[fieldName] = {};
+
+                        // Load or initialize metadata
+                        let metadataResponse = await fetch('/load-metadata/', {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                        });
+                        let metadata = await metadataResponse.json();
+                        if (!metadata) metadata = {};
+                        if (!metadata.fields) metadata.fields = [];
+                        const userEmail = '{{ request.user.email|default:"Unknown" }}';
+                        metadata.fields.push({ field_name: fieldName, created_on: createdOn, created_by: userEmail });
+
+                        const saveResponse = await fetch('/save-instructions/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+                            body: JSON.stringify(instructions)
+                        });
+                        const metadataSaveResponse = await fetch('/save-metadata/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+                            body: JSON.stringify(metadata)
+                        });
+                        if (!saveResponse.ok || !metadataSaveResponse.ok) throw new Error(`HTTP error! status: ${saveResponse.status || metadataSaveResponse.status}`);
+
+                        newFieldName.value = '';
+                        refreshUI(); // Refresh UI, which calls loadFields()
+                        toastr.success('Field added successfully.');
+                    } catch (error) {
+                        console.error('Error adding field:', error);
+                        toastr.error('Error adding field: ' + error.message, 'Error');
+                    }
+                });
+            }
+
+            // Load fields into table
+            async function loadFields() {
+                try {
+                    const response = await fetch('/load-instructions/', {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                        });
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const instructions = await response.json();
+                    const metadataResponse = await fetch('/load-metadata/', {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                    });
+                    const metadata = await metadataResponse.json() || { fields: [] };
+
+                    let fieldsWithMeta = [];
+                    for (const field of Object.keys(instructions)) {
+                        const fieldMeta = metadata.fields.find(m => m.field_name === field) || { created_on: new Date().toLocaleString(), created_by: '{{ request.user.email|default:"Unknown" }}' };
+                        fieldsWithMeta.push({ field, created_on: fieldMeta.created_on });
+                    }
+
+                    // Sort by created_on in descending order
+                    fieldsWithMeta.sort((a, b) => new Date(b.created_on) - new Date(a.created_on));
+
+                    let tableContent = '';
+                    let id = 1;
+                    for (const { field, created_on } of fieldsWithMeta) {
+                        const fieldMeta = metadata.fields.find(m => m.field_name === field) || { created_on, created_by: '{{ request.user.email|default:"Unknown" }}' };
+                        tableContent += `
+                            <tr>
+                                <td>${id}</td>
+                                <td><a href="javascript:void(0)" class="field-link" data-field="${field}">${field}</a></td>
+                                <td>${fieldMeta.created_on}</td>
+                                <td>${fieldMeta.created_by}</td>
+                            </tr>`;
+                        id++;
+                    }
+
+                    fieldsTableBody.innerHTML = tableContent || '<tr><td colspan="4">No fields found.</td></tr>';
+
+                    // Attach click handlers to field links
+                    document.querySelectorAll('.field-link').forEach(link => {
+                        link.addEventListener('click', function() {
+                            const fieldName = this.getAttribute('data-field');
+                            questionsModalTitle.textContent = fieldName;
+                            loadQuestions(fieldName);
+                            questionsModal.style.display = 'block';
+                        });
+                    });
+                } catch (error) {
+                    console.error('Error loading fields:', error);
+                    fieldsTableBody.innerHTML = `<tr><td colspan="4">Error loading fields: ${error.message}</td></tr>`;
+                }
+            }
+
+            // Load questions for a field
+            async function loadQuestions(fieldName) {
+                try {
+                    const response = await fetch('/load-instructions/', {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                    });
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const instructions = await response.json();
+                    const existingQuestions = instructions[fieldName] || {};
+
+                    // Clear existing content and add one empty textarea
+                    questionsList.innerHTML = '';
+                    const newTextarea = document.createElement('div');
+                    newTextarea.className = 'question-textarea';
+                    newTextarea.innerHTML = `
+                        <textarea class="form-control" placeholder="Enter new question" rows="1"></textarea>
+                        <button type="button" class="btn btn-sm btn-primary me-2 add-question"><i class="bi bi-plus-lg"></i></button>
+                        <button type="button" class="btn btn-sm btn-danger remove-question"><i class="bi bi-trash"></i></button>
+                    `;
+                    questionsList.appendChild(newTextarea);
+                    newTextarea.querySelector('.add-question').addEventListener('click', addQuestionHandler);
+                    newTextarea.querySelector('.remove-question').addEventListener('click', removeQuestionHandler);
+
+                    // Update remove button states
+                    updateRemoveButtons();
+                } catch (error) {
+                    console.error('Error loading questions:', error);
+                    questionsList.innerHTML = `<p>Error loading questions: ${error.message}</p>`;
+                }
+            }
+
+            // Update remove button states
+            function updateRemoveButtons() {
+                const textareas = questionsList.querySelectorAll('.question-textarea');
+                textareas.forEach((textarea, index) => {
+                    const removeButton = textarea.querySelector('.remove-question');
+                    removeButton.disabled = textareas.length <= 1;
+                });
+            }
+
+            // Add new question textarea
+            function addQuestionHandler() {
+                const newTextarea = document.createElement('div');
+                newTextarea.className = 'question-textarea';
+                newTextarea.innerHTML = `
+                    <textarea class="form-control" placeholder="Enter new question" rows="1"></textarea>
+                    <button type="button" class="btn btn-sm btn-primary me-2 add-question"><i class="bi bi-plus-lg"></i></button>
+                    <button type="button" class="btn btn-sm btn-danger remove-question"><i class="bi bi-trash"></i></button>
+                `;
+                questionsList.appendChild(newTextarea);
+                newTextarea.querySelector('.add-question').addEventListener('click', addQuestionHandler);
+                newTextarea.querySelector('.remove-question').addEventListener('click', removeQuestionHandler);
+                updateRemoveButtons();
+            }
+
+            // Remove question textarea
+            function removeQuestionHandler() {
+                const textareas = questionsList.querySelectorAll('.question-textarea');
+                if (textareas.length > 1) {
+                    this.parentElement.remove();
+                    updateRemoveButtons();
+                }
+            }
+
+            // Show existing questions
+            if (showExistingQuestions) {
+                showExistingQuestions.addEventListener('click', async function() {
+                    const fieldName = questionsModalTitle.textContent;
+                    try {
+                        const response = await fetch('/load-instructions/', {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                        });
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        const instructions = await response.json();
+                        const questions = instructions[fieldName] || {};
+                        existingQuestionsList.innerHTML = '';
+                        let id = 1;
+                        if (Object.keys(questions).length > 0) {
+                            // for (const [question] of Object.entries(questions)) {
+                            questions.forEach((question, index) => {
+                                const div = document.createElement('div');
+                                div.className = 'question-entry';
+                                div.setAttribute('data-field', fieldName);
+                                div.setAttribute('data-question', question);
+                                div.innerHTML = `
+                                    <span class="question-text">${index + 1}) ${question}</span>
+                                    <div class="action-buttons">
+                                        <i class="edit-question-btn bi bi-pencil" onclick="editQuestion('${fieldName}', \`${question}\`)"></i>
+                                        <i class="remove-question-btn bi bi-trash" onclick="removeQuestion('${fieldName}', \`${question}\`)"></i>
+                                        <small> </small>
+                                    </div>
+                                    <textarea class="edit-input form-control" rows="1">${question}</textarea>
+                                    <button class="save-edit-btn btn btn-sm btn-success" onclick="saveEditedQuestion('${fieldName}', \`${question}\`)">Save</button>
+                                `;
+                                existingQuestionsList.appendChild(div);
+                            })
+                        } else {
+                            existingQuestionsList.innerHTML = '<p>No existing questions found.</p>';
+                        }
+                        existingQuestionsCard.classList.add('active');
+                    } catch (error) {
+                        console.error('Error loading existing questions:', error);
+                        existingQuestionsList.innerHTML = `<p>Error loading questions: ${error.message}</p>`;
+                    }
+                });
+            }
+
+            // Edit question
+            window.editQuestion = function(fieldName, question) {
+                const questionEntry = document.querySelector(`.question-entry[data-field="${fieldName}"][data-question="${question}"]`);
+                if (questionEntry) {
+                    if (questionEntry.classList.contains('editing')) {
+                        questionEntry.classList.remove('editing');
+                    } else {
+                        questionEntry.classList.add('editing');
+                        const editInput = questionEntry.querySelector('.edit-input');
+                        editInput.focus();
+                    }
+                }
+            };
+
+            // Save edited question
+            window.saveEditedQuestion = async function(fieldName, originalQuestion) {
+                const questionEntry = document.querySelector(`.question-entry[data-field="${fieldName}"][data-question="${originalQuestion}"]`);
+                if (questionEntry) {
+                    const editInput = questionEntry.querySelector('.edit-input');
+                    const newQuestion = editInput.value.trim();
+                    if (newQuestion && newQuestion !== originalQuestion) {
+                        try {
+                            const response = await fetch('/load-instructions/', {
+                                method: 'GET',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                            });
+                            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                            let instructions = await response.json();
+                            const questions = instructions[fieldName] || [];
+                            const index = questions.indexOf(originalQuestion);
+                            if (index !== -1) {
+                                questions[index] = newQuestion;
+                                instructions[fieldName] = questions;
+                            }
+                            const saveResponse = await fetch('/save-instructions/', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+                                body: JSON.stringify(instructions)
+                            });
+                            if (!saveResponse.ok) throw new Error(`HTTP error! status: ${saveResponse.status}`);
+                            questionEntry.querySelector('.question-text').textContent = `${questionEntry.querySelector('.question-text').textContent.split(') ')[0]}) ${newQuestion}`;
+                            questionEntry.setAttribute('data-question', newQuestion);
+                            questionEntry.classList.remove('editing');
+                            toastr.success('Question edited successfully.');
+                        } catch (error) {
+                            console.error('Error editing question:', error);
+                            toastr.error('Error editing question: ' + error.message, 'Error');
+                        }
+                    } else if (!newQuestion) {
+                        toastr.warning('Question cannot be empty.');
+                        questionEntry.classList.remove('editing');
+                    } else {
+                        questionEntry.classList.remove('editing');
+                    }
+                }
+            };
+
+            // Remove question
+            window.removeQuestion = async function(fieldName, question) {
+                if (confirm(`Are you sure you want to delete the question "${question}"?`)) {
+                    try {
+                        const response = await fetch('/load-instructions/', {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                        });
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        let instructions = await response.json();
+                        if (instructions[fieldName]) {
+                        const index = instructions[fieldName].indexOf(question);
+                        if (index !== -1) {
+                            instructions[fieldName].splice(index, 1);
+                            if (instructions[fieldName].length === 0) {
+                                delete instructions[fieldName];
+                            }
+                        }
+
+                            const saveResponse = await fetch('/save-instructions/', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+                                body: JSON.stringify(instructions)
+                            });
+                            if (!saveResponse.ok) throw new Error(`HTTP error! status: ${saveResponse.status}`);
+                            const questionEntry = document.querySelector(`.question-entry[data-field="${fieldName}"][data-question="${question}"]`);
+                            if (questionEntry) questionEntry.remove();
+                            if (existingQuestionsList.children.length === 0) {
+                                existingQuestionsList.innerHTML = '<p>No existing questions found.</p>';
+                            }
+                            toastr.success('Question removed successfully.');
+                        }
+                    } catch (error) {
+                        console.error('Error removing question:', error);
+                        toastr.error('Error removing question: ' + error.message, 'Error');
+                    }
+                }
+            };
+
+            // Hide existing questions card when closing or saving
+            [questionsClose, questionsSave].forEach(element => {
+                if (element) {
+                    element.addEventListener('click', function() {
+                        existingQuestionsCard.classList.remove('active');
+                    });
+                }
+            });
+
+            // Save questions
+            if (questionsSave) {
+                questionsSave.addEventListener('click', async function() {
+                    const fieldName = questionsModalTitle.textContent;
+                    const textareas = questionsModal.querySelectorAll('.question-textarea textarea');
+                    const newQuestions = Array.from(textareas)
+                        .map(ta => ta.value.trim())
+                        .filter(q => q);
+
+                    // Check if there are any questions to save
+                    if (newQuestions.length === 0) {
+                        toastr.warning('No questions to save. Please add at least one question.');
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch('/load-instructions/', {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                        });
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        const instructions = await response.json();
+
+                        // Load existing questions for the field
+                        let existingQuestions = instructions[fieldName] || {};
+
+                        // Merge new questions with existing ones
+                        const updatedQuestions = Array.isArray(existingQuestions) ? [...existingQuestions] : [];
+                        newQuestions.forEach((question) => {
+                            if (!updatedQuestions.includes(question)) {
+                                updatedQuestions.push(question);
+                            }
+                        });
+
+                        // Update instructions with merged questions
+                        instructions[fieldName] = updatedQuestions;
+
+                        const saveResponse = await fetch('/save-instructions/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+                            body: JSON.stringify(instructions)
+                        });
+                        if (!saveResponse.ok) throw new Error(`HTTP error! status: ${saveResponse.status}`);
+
+                        refreshUI(); // Refresh UI, which calls loadQuestions() and updates existing questions
+                        toastr.success('Questions saved successfully.');
+                    } catch (error) {
+                        console.error('Error saving questions:', error);
+                        toastr.error('Error saving questions: ' + error.message, 'Error');
+                    }
+                });
+            }
+
+            // Close questions modal
+            if (questionsClose) {
+                questionsClose.addEventListener('click', function() {
+                    questionsModal.style.display = 'none';
+                    existingQuestionsCard.classList.remove('active');
+                });
+            }
+
+            // Select Instructions button
+            if (selectFieldButton) {
+                selectFieldButton.addEventListener('click', async function() {
+                    try {
+                        const response = await fetch('/load-instructions/', {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+                        });
+                        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                        const savedInstructions = await response.json();
+
+                        let checkboxContent = '';
+                        if (Object.keys(savedInstructions).length > 0) {
+                            for (const [field] of Object.entries(savedInstructions)) {
+                                const savedFields = JSON.parse(localStorage.getItem('selectedFields') || '[]');
+                                const isFieldChecked = savedFields.includes(field);
+
+                                checkboxContent += `
+                                    <div class="form-check field-checkbox">
+                                        <input type="checkbox" class="form-check-input field-checkbox-input" id="field_${field}" name="selectedFields" value="${field}" ${isFieldChecked ? 'checked' : ''}>
+                                        <label class="form-check-label fw-bold" for="field_${field}">${field}</label>
+                                    </div>`;
+                            }
+                        } else {
+                            checkboxContent = '<p>No fields found in the saved instructions.</p>';
+                        }
+
+                        if (selectFieldContent) {
+                            selectFieldContent.innerHTML = checkboxContent;
+                        }
+                        if (selectFieldModal) {
+                            selectFieldModal.style.display = 'block';
+                        }
+                    } catch (error) {
+                        console.error('Error fetching fields:', error);
+                        if (selectFieldContent) {
+                            selectFieldContent.innerHTML = `<p>Error loading fields: ${error.message}</p>`;
+                        }
+                        if (selectFieldModal) {
+                            selectFieldModal.style.display = 'block';
+                        }
+                    }
+                });
+            }
+
+            // Submit selected fields
+            if (selectFieldSubmit) {
+                selectFieldSubmit.addEventListener('click', function() {
+                    const selectedFields = Array.from(document.querySelectorAll('#selectFieldContent .field-checkbox-input:checked'))
+                        .map(checkbox => checkbox.value);
+                    
+                        console.log('Selected Fields:', selectedFields);
+                    localStorage.setItem('selectedFields', JSON.stringify(selectedFields));
+                    localStorage.removeItem('selectedQuestions');
+
+                    if (selectFieldModal) {
+                        selectFieldModal.style.display = 'none';
+                    }
+
+                });
+            }
+
+            // Close select field modal
+            if (selectFieldClose) {
+                selectFieldClose.addEventListener('click', function() {
+                    selectFieldModal.style.display = 'none';
+                });
+            }
+
+            // CSRF Token helper
+            function getCSRFToken() {
+                let cookieValue = document.cookie.split('; ').find(row => row.startsWith('csrftoken'));
+                return cookieValue ? cookieValue.split('=')[1] : '';
+            }
+        });
+    </script>
+
+    {% if messages %}
+        {% for message in messages %}
+            <script>
+                toastr.success("{{message}} : {{message.tags|title}}", {
+                    toastClass: "toast-{{ message.tags }}",
+                    progressBar: true
+                });
+            </script>
+        {% endfor %}
+    {% endif %}
+
+    {% block script %}{% endblock %}
+</body>
+</html>

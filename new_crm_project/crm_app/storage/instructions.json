@@ -1,0 +1,96 @@
+{
+    "call_compliance": [
+        "Did the agent greet the customer properly?",
+        "Did the agent actively listened to the customer without interrupting?",
+        "Did the agent greet the customer properly"
+    ],
+    "summary": [
+        "Was the feedback from customer was positive or negative",
+        "Did the customer asked the summary of conversation",
+        "Did agent successfully convey the purpose of the call?",
+        "Did customer felt satisfied with the call at the end?"
+    ],
+    "Product Pitch": [
+        "Did the agent pitch about the product correctly?"
+    ],
+    "Opening": [
+        "Was the opening loud & clear?",
+        "Was the opening done within 5 seconds of call start?",
+        "Was the agent name clearly audible?",
+        "Was opening missed by agent?"
+    ],
+    "Hold": [
+        "Did the agent refresh the hold after every 1 minutes in case of long hold?",
+        "Did the advisor asked for the hold permission?",
+        "Was hold Unnecessarily used?  (Agent placed the call on hold right after asking about customer query instead of probing for more details)",
+        "Was the hold required but not used? (Ex-If dead air is more than 20 seconds continuously the agent should use hold."
+    ],
+    "Summarization": [
+        "Was the summarization done?",
+        "Was the summarization not done correctly/completely?"
+    ],
+    "Closing": [
+        "Did the agent ask the customer for any further assistance before ending the call?",
+        "Was the closing loud & clear?",
+        "Was the closing done post resolution and further assistance within 10 seconds?",
+        "Was Closing missed by agent?"
+    ],
+    "Probing": [
+        "Was the probing not missing? (Necessary question need to ask which can impact the resolution)",
+        "Was the probing relevant?",
+        "Was the probing complete?"
+    ],
+    "Correct and Incomplete Information": [
+        "Did the agent provide correct solution to the customer?",
+        "Was complete information provided to the customer?",
+        "Did the advisor answer all the queries completely and correctly?"
+    ],
+    "Was the case escalated wherever required": [
+        "Did the agent create complaint when needed?",
+        "Did the agent transfer or arrange the call on customer demand or in case of a threat from the customer?"
+    ],
+    "Empathy/Apology/ Assurance when required": [
+        "Was the agent Empathy/Apology/ Assurance/Acknowledgement used when required?",
+        "Was the agent overly apologizing/Empathizing?",
+        "Has the agent done correct acknowledgement?"
+    ],
+    "Agent's attentiveness": [
+        "Was the agent active/attentive on call?",
+        "Was the agent asking the same information again & again?",
+        "Did the Agent check customer previous history?"
+    ],
+    "Call Handling skills": [
+        "Was the agent polite over the call?",
+        "Has the agent taken 2 times customer name to personalizing the call?",
+        "Was the agent not interrupting or overlapping the customer?",
+        "Was personal touch not missing? (agent should be having a human touch over the call he should not be sounding robotic)",
+        "Were the choice of words correctly used by the agent?(including jargons as well)",
+        "Was the agent enthusiastic over the call?",
+        "Was the agent patiently handling the call? (Not in hurry to close the call)"
+    ],
+    "Rate & clarity of Speech": [
+        "Was the agent not speaking too fast?",
+        "Was the agent not using flat tone?",
+        "Was the agent not sounding monotonous?",
+        "Was the advisor not stammering/fumbling?",
+        "Was the Voice/tone modulation done?"
+    ],
+    "Language skills": [
+        "Did the agent switch the language correctly as per the customer?",
+        "Was the sentence formation correct?",
+        "Was there MTI issue observed over the call?"
+    ],
+    "Zero Tolerance": [
+        "Was the advisor not rude/impolite/abusive/sarcastic/argumentative?",
+        "The advisor did not promote negative image of the brand",
+        "The advisor did not try to avoid/disconnect the call",
+        "The advisor did not manipulate the survey script or avoid survey",
+        "The advisor did not deflect the customer to other channel",
+        "The advisor did not use long hold due to which the call was disconnected by the customer"
+    ],
+    "wordings": [
+        "Did the agent mention any of these words - Tata, Motors, Harrier, Punch?",
+        "Did the customer mention any of these words - EV, electric, car?"
+    ],
+    "hello": {}
+}

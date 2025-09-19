@@ -1,0 +1,98 @@
+{% load static %}
+<!-- <style>
+    #kt_app_sidebar {
+            background-color: #1C2648;
+            background-image: url("{% static 'uploads/img/cogent_doodle.png' %}");
+            background-repeat: repeat;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.95;
+        }
+</style> -->
+<div id="kt_app_sidebar" class="app-sidebar flex-column" data-kt-drawer="true"
+    data-kt-drawer-name="app-sidebar" data-kt-drawer-activate="{default: true, lg: false}"
+    data-kt-drawer-overlay="true" data-kt-drawer-width="225px" data-kt-drawer-direction="start"
+    data-kt-drawer-toggle="#kt_app_sidebar_mobile_toggle" style="background-color: #0e1228;">
+    <div class="app-sidebar-logo px-6" id="kt_app_sidebar_logo">
+        <a href="{% url 'dashboard' %}">
+            <img alt="Logo" src="../../static/uploads/logos/cogent-logo.png"
+                class="h-65px app-sidebar-logo-default" />
+            <img alt="Logo" src="../../static/uploads/logos/cogent_small.png"
+                class="h-4 0px app-sidebar-logo-minimize" style="margin-left: -3px; width: 42px;" />
+        </a>
+        <div id="kt_app_sidebar_toggle"
+            class="app-sidebar-toggle btn btn-icon btn-shadow btn-s m btn-color-muted btn-active-color-primary h-30px w-30px position-absolute top-50 start-100 translate-middle rotate"
+            data-kt-toggle="true" data-kt-toggle-state="active" data-kt-toggle-target="body"
+            data-kt-toggle-name="app-sidebar-minimize" style="margin-left: 8px;">
+            <i class="ki-duotone ki-black-left-line fs-3 rotate-180">
+                <span class="path1"></span>
+                <span class="path2"></span>
+            </i>
+        </div>
+    </div>
+    <div class="app-sidebar-menu overflow-hidden flex-column-fluid">
+        <div id="kt_app_sidebar_menu_wrapper" class="app-sidebar-wrapper">
+            <div id="kt_app_sidebar_menu_scroll" class="scroll-y my-5 mx-3" data-kt-scroll="true"
+                data-kt-scroll-activate="true" data-kt-scroll-height="auto"
+                data-kt-scroll-dependencies="#kt_app_sidebar_logo, #kt_app_sidebar_footer"
+                data-kt-scroll-wrappers="#kt_app_sidebar_menu" data-kt-scroll-offset="5px"
+                data-kt-scroll-save-state="true">
+                <div class="menu menu-column menu-rounded menu-sub-indention fw-semibold fs-6"
+                    id="#kt_app_sidebar_menu" data-kt-menu="true" data-kt-menu-expand="false">
+                    <div class="menu-item">
+                        <a class="menu-link {% if request.path == '/' %} active {% endif %}" href="{% url 'dashboard' %}">
+                            <span class="menu-icon">
+                                <img src="../../static/uploads/icons/dashboardicon.svg" alt="Dashboard Icon" style="width: 24px; height: 24px;" />
+                            </span>
+                            <span class="menu-title">Dashboard</span>
+                        </a>
+                        <a class="menu-link {% if request.path == '/index/' %} active {% endif %}" href="{% url 'index' %}">
+                            <span class="menu-icon">
+                                <img src="../../static/uploads/icons/callrepositoryicon.svg" alt="Call Repository Icon" style="width: 24px; height: 24px;" />
+                            </span>
+                            <span class="menu-title">Call Repository</span>
+                        </a>
+                        <a class="menu-link {% if request.path == '/upload-file/' %} active {% endif %}" href="{% url 'upload-file' %}">
+                            <span class="menu-icon">
+                                <img src="../../static/uploads/icons/callanalyticalicon.svg" alt="Analytical Engine Icon" style="width: 24px; height: 24px;" />
+                            </span>
+                            <span class="menu-title">Call Analytical Engine</span>
+                        </a>
+
+
+                        <a class="menu-link {% if request.path == '/upload-for-aqm/' %} active {% endif %}" href="{% url 'upload-for-aqm' %}">
+                           <span class="menu-icon">
+                                <img src="../../static/uploads/icons/aqmicon.svg" alt=" AQM Icon" style="width: 24px; height: 24px;" />
+                            </span>
+                            <span class="menu-title">AQM</span>
+                        </a>
+
+
+<!--                        <a class="menu-link {% if request.path == '/instructions/' %} active {% endif %}" href="{% url 'instructions' %}">-->
+<!--                            <span class="menu-icon">-->
+<!--                                <i class="ki-duotone ki-element-11 fs-2">-->
+<!--                                    <span class="path1"></span>-->
+<!--                                    <span class="path2"></span>-->
+<!--                                    <span class="path3"></span>-->
+<!--                                    <span class="path4"></span>-->
+<!--                                </i>-->
+<!--                            </span>-->
+<!--                            <span class="menu-title">Add Instructions</span>-->
+<!--                        </a>-->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- <div class="app-sidebar-footer flex-column-auto pt-2 pb-6 px-6" id="kt_app_sidebar_footer">
+        <a href="#"
+            class="btn btn-flex flex-center btn-custom btn-primary overflow-hidden text-nowrap px-0 h-40px w-100"
+            data-bs-toggle="tooltip" data-bs-trigger="hover" data-bs-dismiss-="click">
+            <span class="btn-label">Sign Out</span>
+            <i class="ki-duotone ki-document btn-icon fs-2 m-0">
+                <span class="path1"></span>
+                <span class="path2"></span>
+            </i>
+        </a>
+    </div> -->
+</div>

@@ -1,0 +1,160 @@
+{% extends 'layouts/master.html' %}
+{% load static %}
+
+{% block style %}
+    <link href="{% static 'plugins/custom/datatables/datatables.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <style>
+        #languageDropdownContainer { margin-top: 10px; }
+    </style>
+{% endblock %}
+
+{% block js_link %}
+    <script src="{% static 'plugins/custom/datatables/datatables.bundle.js' %}"></script>
+    <script src="{% static 'plugins/custom/wavesurfer/wavesurfer.min.js' %}"></script>
+{% endblock %}
+
+{% block main %}
+    <div id="ajaxLoader" style="display: none;">
+        <img src="{% static 'loader.gif' %}" alt="Loading..." />
+    </div>
+
+    <div class="text-start" style="margin-left: 30px;">
+        <h2>Automated Quality Monitoring</h2>
+    </div>
+
+    <div class="d-flex flex-column flex-column-fluid">
+        <div id="kt_app_toolbar" class="app-toolbar py-3 py-lg-6">
+            <div id="kt_app_toolbar_container" class="app-container container-fluid d-flex flex-stack">
+                <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3">
+                </div>
+            </div>
+        </div>
+        <div id="kt_app_content" class="app-content flex-column-fluid">
+            <div id="kt_app_content_container" class="app-container container-fluid">
+                <div class="row g-5 gx-xl-10 mb-5 mb-xl-10">
+                    <div class="col-xxl-12">
+                        <form id="uploadVoiceForm" method="POST" action="{% url 'upload-lll-audio' %}" enctype="multipart/form-data">
+                            <div class="card card-flush h-xl-100">
+                                <div class="card-header pt-5">
+                                    <h3 class="card-title align-items-start flex-column text-center">
+                                        <span class="card-label fw-bold text-dark">File Upload</span>
+                                    </h3>
+                                </div>
+                                {% csrf_token %}
+                                <input type="hidden" id="requestId" name="requestId" value="{{ request_id }}">
+                                <div class="align-items-center" style="margin: 0 25px 25px 25px; padding-top:5px;">
+                                    <div class="form-group">
+                                        <label for="voiceFile" class="form-label">Choose Files to Upload</label>
+                                        <input type="file" class="form-control" id="voiceFile" name="voiceFile[]" accept=".mp3, .m4a, .wav" multiple>
+                                        <small> </small>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="LLMEngine" name="LLMEngine" value="">
+                                <input type="hidden" id="voiceToTextEngine" name="voiceToTextEngine" value="">
+                                <input type="hidden" id="selectedFields" name="selectedFields" value="">
+                                <input type="hidden" id="selectedLanguage" name="selectedLanguage" value="">
+                                <button type="submit" id="upload_btn" class="btn btn-primary" style="margin-left:25px; margin-right:25px; margin-bottom:20px">Upload Files</button>
+                                <div class="alert alert-warning mt-3" id="alertMessage" style="display: none; width: 25%" >Please upload a file</div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block script %}
+<script src="../../static/js/scripts.bundle.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const requestId = Date.now().toString() + Math.random().toString(36).substr(2, 9);
+            document.getElementById('requestId').value = requestId;
+
+        function updateHiddenInputs() {
+            const savedSettings = JSON.parse(localStorage.getItem('appSettings')) || {
+                voiceToTextEngine: 'Deepgram',
+                selectedLanguage: 'English',
+                LLMEngine: 'LLAMA'
+            };
+            document.getElementById('voiceToTextEngine').value = savedSettings.voiceToTextEngine || '';
+            document.getElementById('selectedLanguage').value = savedSettings.selectedLanguage || '';
+            document.getElementById('LLMEngine').value = savedSettings.LLMEngine || '';
+            const savedFields = JSON.parse(localStorage.getItem('selectedFields')) || [];
+            document.getElementById('selectedFields').value = savedFields.join(',');
+        }
+
+        updateHiddenInputs();
+
+        document.addEventListener('settingsUpdated', function(e) {
+            updateHiddenInputs();
+        });
+
+        document.getElementById("uploadVoiceForm").addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            var inputFile = document.getElementById("voiceFile");
+            var llmEngine = document.getElementById("LLMEngine").value;
+            var voiceLanguage = document.getElementById("selectedLanguage").value;
+
+            if (inputFile.files.length > 10) {
+                alert("You can upload a maximum of 10 files at a time.");
+                return;
+            }
+            if (!inputFile.files.length) {
+                alert("Please choose a file");
+                return;
+            }
+            if (!llmEngine) {
+                alert("Please choose an LLM from Settings");
+                return;
+            }
+            if (!voiceLanguage) {
+                alert("Please choose a translation language from Settings");
+                return;
+            }
+
+            if (llmEngine === 'Qwen') {
+                alert('Qwen is currently under setup! Please go with Llama model.');
+                return;
+            }
+
+            $('#ajaxLoader').show();
+
+            const formData = new FormData(this);
+
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCSRFToken()
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                $('#ajaxLoader').hide();
+                if (data.status === "success") {
+                    window.location.href = data.redirect + "?request_id=" + encodeURIComponent(data.request_id);
+                } else if (data.error) {
+                    alert(data.error);
+                }
+            })
+            .catch(error => {
+                $('#ajaxLoader').hide();
+                alert("An unexpected error occurred. Please try again.");
+                console.error('Error:', error);
+            });
+        });
+
+        window.onload = function() {
+            $('#ajaxLoader').hide();
+        };
+
+        function getCSRFToken() {
+            let cookieValue = document.cookie.split('; ').find(row => row.startsWith('csrftoken'));
+            return cookieValue ? cookieValue.split('=')[1] : '';
+        }
+    });
+</script>
+{% endblock %}

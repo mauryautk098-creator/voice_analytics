@@ -1,0 +1,870 @@
+{% extends 'layouts/master.html' %}
+{% load static %}
+
+{% block style %}
+<link href="{% static 'plugins/custom/datatables/datatables.bundle.css' %}" rel="stylesheet" type="text/css" />
+<style>
+    #div_aqm h4 {
+        font-weight: bold;
+        color: #071438 !important;
+        font-size: 18px;
+        margin-top: 15px;
+    }
+
+    #div_aqm hr {
+        margin-top: 10px;
+        margin-bottom: 10px;
+    }
+
+    /* Make the card scrollable */
+    .card.pt-4.mb-6.mb-xl-9 {
+        max-height: 400px;
+        /* Adjust as needed */
+        overflow-y: scroll;
+        /* Force scrollbar to always appear */
+        -webkit-overflow-scrolling: touch;
+        /* Smooth scrolling on mobile */
+    }
+
+    /* Override table-responsive to prevent interference */
+    .card.pt-4.mb-6.mb-xl-9 .table-responsive {
+        max-height: inherit;
+        overflow-y: inherit;
+        overflow-x: auto;
+        /* Maintain horizontal scrolling if needed */
+    }
+
+    /* Optional: Customize scrollbar appearance */
+    .card.pt-4.mb-6.mb-xl-9::-webkit-scrollbar {
+        width: 12px;
+        /* Wider scrollbar for visibility */
+    }
+
+    .card.pt-4.mb-6.mb-xl-9::-webkit-scrollbar-thumb {
+        background-color: #888;
+        /* Scrollbar color */
+        border-radius: 6px;
+    }
+
+    .card.pt-4.mb-6.mb-xl-9::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        /* Track color */
+    }
+
+    #audio_name {
+        word-break: break-all;
+        white-space: normal;
+        display: block;
+    }
+
+    .word {
+        padding: 2px 4px;
+        border-radius: 4px;
+        transition: background-color 0.3s ease;
+    }
+
+    .word.highlight {
+        background-color: #d6d649 !important;
+        font-weight: bold;
+    }
+
+    /* SUMMARY markdown begins here */
+    .summary-content {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #333;
+    }
+
+    .summary-content p {
+        margin-bottom: 8px;
+    }
+
+    .summary-content strong {
+        color: #000080;
+        /* dark blue for emphasis */
+    }
+
+    .summary-content ul {
+        margin-left: 20px;
+        list-style-type: disc;
+    }
+
+    .summary-content li {
+        margin-bottom: 4px;
+    }
+
+    /* SUMMARY markdown ends */
+
+    .nav-scroll {
+        display: flex;
+        flex-wrap: nowrap;
+        /* prevent wrapping to new line */
+        overflow-x: auto;
+        /* enable horizontal scrolling */
+        -webkit-overflow-scrolling: touch;
+        /* smooth scroll on iOS */
+        scrollbar-width: thin;
+        /* slim scrollbar (Firefox) */
+    }
+
+    .nav-scroll::-webkit-scrollbar {
+        height: 6px;
+        /* horizontal scrollbar height */
+    }
+
+    .nav-scroll::-webkit-scrollbar-thumb {
+        background: #ccc;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block js_link %}
+<script src="{% static 'plugins/custom/datatables/datatables.bundle.js' %}"></script>
+<script src="{% static 'plugins/custom/wavesurfer/wavesurfer.min.js' %}"></script>
+{% endblock %}
+
+{% block main %}
+<div id="successMessage" class="alert alert-success text-center" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+        width: 20%; z-index: 1000;">
+</div>
+
+<div id="ajaxLoader"
+    style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000;">
+    <img src="{% static 'loader.gif' %}" alt="Loading..." />
+</div>
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar py-3 py-lg-6">
+        <div id="kt_app_toolbar_container" class="app-container container-fluid d-flex flex-stack">
+            <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3">
+            </div>
+        </div>
+    </div>
+    <div id="kt_app_content" class="app-content flex-column-fluid">
+        <div id="kt_app_content_container" class="app-container container-fluid">
+            <div class="row g-5 gx-xl-10 mb-5 mb-xl-10">
+                <div class="col-xxl-6" style="margin-top:0;">
+                    <div class="card card-flush h-xl-100">
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-dark">Performance Overview</span>
+                                <span class="text-gray-400 mt-1 fw-semibold fs-6" id="audio_name"></span>
+                            </h3>
+                        </div>
+                        <div class="card-body pt-6">
+                            <div class="tab-content">
+                                <div id="waveform" tabindex="0"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-5 gx-xl-10 mb-5 mb-xl-10" id="aud_ai" style="display: none;">
+                <div class="col-xxl-6" style="margin-top:0;">
+                    <div class="card card-flush h-xl-100">
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-dark">Overview</span>
+                                <span class="text-gray-400 mt-1 fw-semibold fs-6" id="audio_name"></span>
+                            </h3>
+                        </div>
+                        <div class="card-body pt-6">
+                            <div class="flex-lg-row-fluid ms-lg-15">
+                                <!--begin:::Tabs-->
+                                <ul class="nav nav-custom nav-tabs nav-line-tabs nav-line-tabs-2x border-0 fs-4 fw-semibold mb-8 nav-scroll"
+                                    role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <a class="nav-link text-active-primary pb-4 active" data-bs-toggle="tab"
+                                            href="#kt_customer_view_overview_tab_transcript" aria-selected="true"
+                                            role="tab">Transcript</a>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <a class="nav-link text-active-primary pb-4" data-bs-toggle="tab"
+                                            href="#kt_customer_view_overview_events_and_logs_tab_summary"
+                                            aria-selected="false" role="tab" tabindex="-1">Summary</a>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <a class="nav-link text-active-primary pb-4" data-kt-countup-tabs="true"
+                                            data-bs-toggle="tab"
+                                            href="#kt_customer_view_overview_statements_sentiment_analysis"
+                                            data-kt-initialized="1" aria-selected="false" tabindex="-1"
+                                            role="tab">Sentiment & Intent</a>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <a class="nav-link text-active-primary pb-4" data-kt-countup-tabs="true"
+                                            data-bs-toggle="tab" href="#kt_customer_view_overview_statements_emotions"
+                                            data-kt-initialized="1" aria-selected="false" tabindex="-1"
+                                            role="tab">Emotions</a>
+                                    </li>
+                                    <li class="nav-item" role="presentation" id="aqm_tab_li" style="display: none;">
+                                        <a class="nav-link text-active-primary pb-4" data-bs-toggle="tab"
+                                            href="#kt_customer_view_overview_aqm" role="tab">AQM</a>
+                                    </li>
+                                    <li class="nav-item" role="presentation" id="convo_dynamics" style="display: block">
+                                        <a class="nav-link text-active-primary pb-4" data-bs-toggle="tab"
+                                            href="#kt_customer_view_overview_dynamics" role="tab">Conversational
+                                            Dynamics</a>
+                                    </li>
+                                </ul>
+                                <!--end:::Tabs-->
+
+                                <!--begin:::Tab content-->
+                                <div class="tab-content" id="myTabContent">
+                                    <div class="tab-pane fade active show" id="kt_customer_view_overview_tab_transcript"
+                                        role="tabpanel">
+                                        <div class="card pt-4 mb-6 mb-xl-9">
+                                            <div class="card-header border-0">
+                                                <div class="card-title">
+                                                    <h2>Logs</h2>
+                                                </div>
+                                            </div>
+                                            <div class="card-body py-0">
+                                                <div class="table-responsive">
+                                                    <div id="div_transcript"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane fade"
+                                        id="kt_customer_view_overview_events_and_logs_tab_summary" role="tabpanel">
+                                        <div class="card pt-4 mb-6 mb-xl-9">
+                                            <div class="card-body py-0">
+                                                <div id="div_summary"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane fade"
+                                        id="kt_customer_view_overview_statements_sentiment_analysis" role="tabpanel">
+                                        <div class="card pt-4 mb-6 mb-xl-9">
+                                            <div class="card-body py-0">
+                                                <div class="table-responsive">
+                                                    <div id="div_sentiment_analysis"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane fade" id="kt_customer_view_overview_statements_emotions"
+                                        role="tabpanel">
+                                        <div class="card pt-4 mb-6 mb-xl-9">
+                                            <div class="card-body py-0">
+                                                <div class="table-responsive">
+                                                    <div id="div_emotions"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane fade" id="kt_customer_view_overview_aqm" role="tabpanel">
+                                        <div class="card pt-4 mb-6 mb-xl-9">
+                                            <div class="card-body py-0">
+                                                <div class="table-responsive">
+                                                    <div id="div_aqm">AQM Q&A data will be loaded here...</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane fade" id="kt_customer_view_overview_dynamics" role="tabpanel">
+                                        <div class="card pt-4 mb-6 mb-xl-9">
+                                            <div class="card-body py-0">
+                                                <div class="table-responsive">
+                                                    <div id="div_dynamics"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!--end:::Tab content-->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-5 gx-xl-10 mb-5 mb-xl-10">
+                <div class="col-xxl-6" style="margin-top:0;">
+                    <div class="card card-flush h-xl-100">
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column">
+                                <span class="card-label fw-bold text-dark">Audit List</span>
+                                <span class="text-gray-400 mt-1 fw-semibold fs-6">Audio data </span>
+                            </h3>
+                            <div class="card-toolbar">
+                                <input type="text" data-kt-filter="search"
+                                    class="form-control form-control-solid w-250px ps-14"
+                                    placeholder="Search in List" />
+                            </div>
+                        </div>
+                        <div class="card-body pt-6">
+                            <div class="table-responsive">
+                                <table class="table align-middle table-row-bordered table-row-solid gy-4 gs-9"
+                                    id="kt_datatable_example">
+                                    <thead class="border-gray-200 fs-5 fw-semibold bg-lighten">
+                                        <tr>
+                                            <th class="min-w-250px">Audio Name</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="fw-6 fw-semibold text-gray-600">
+                                        {% for audio in audios %}
+                                        <tr>
+                                            <td style="cursor: pointer;" onclick="playAudio('{{ audio.audio_name }}')">
+                                                {{ audio.audio_name }} </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block aside %}
+<div id="kt_app_aside" class="app-aside flex-column mt-7" data-kt-drawer="true" data-kt-drawer-name="app-aside"
+    data-kt-drawer-activate="{default: true, lg: false}" data-kt-drawer-overlay="true" data-kt-drawer-width="auto"
+    data-kt-drawer-direction="end" data-kt-drawer-toggle="#kt_app_aside_toggle">
+    <div id="kt_app_aside_wrapper" class="hover-scroll-y px-5 mx-5 my-5" data-kt-scroll="true"
+        data-kt-scroll-activate="true" data-kt-scroll-height="auto" data-kt-scroll-dependencies="#kt_app_header"
+        data-kt-scroll-wrappers="#kt_app_aside" data-kt-scroll-offset="5px" data-kt-scroll-save-state="true">
+        <div class="card card-reset card-p-0">
+            <div class="card-header align-items-center min-h-auto mb-10">
+                <h3 class="card-title text-gray-900 fs-3 fw-bold py-0 mb-0">Audit Details</h3>
+            </div>
+            <div class="card-body pt-5">
+                <div class="d-flex flex-stack">
+                    <div class="d-flex align-items-center flex-row-fluid flex-wrap">
+                        <div id="total_call_time"></div>
+                        <div id="total_speaking_time"></div>
+                        <div id="total_silent_time"></div>
+                        <div id="speaker_durations"></div>
+                        <div id="longest_silence"></div>
+                        <div id="wordcloud"></div>
+                    </div>
+                </div>
+                <div class="separator separator-dashed my-4"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    $(document).ready(function () {
+        $('body').attr('data-kt-app-aside-fixed', 'true');
+        $('#kt_app_aside_toggle').show();
+    });
+</script>
+
+<script>
+    "use strict";
+    var KTDatatablesExample = function () {
+        var table;
+        var datatable;
+
+        var initDatatable = function () {
+            datatable = $(table).DataTable({
+                "info": false,
+                'order': [],
+                'pageLength': 10,
+                'ordering': false,
+            });
+        }
+
+        var handleSearchDatatable = () => {
+            const filterSearch = document.querySelector('[data-kt-filter="search"]');
+            filterSearch.addEventListener('keyup', function (e) {
+                datatable.search(e.target.value).draw();
+            });
+        }
+
+        return {
+            init: function () {
+                table = document.querySelector('#kt_datatable_example');
+                if (!table) return;
+                initDatatable();
+                handleSearchDatatable();
+            }
+        };
+    }();
+
+    KTUtil.onDOMContentLoaded(function () {
+        KTDatatablesExample.init();
+    });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+
+<script>
+    function playAudio(audio_name) {
+        $('#ajaxLoader').show();
+        $('#aud_ai').hide();
+        $("#waveform").html('');
+        $("#audio_name").html('');
+
+        const audio_name123 = audio_name;
+        var audioURL = "{{ audio_file_path|default:''|escapejs }}";
+        if (!audioURL) {
+            audioURL = "{{ MEDIA_URL }}audio_files/" + audio_name123;
+        }
+
+        checkAudioFormat(audioURL, (isValid) => {
+            if (!isValid) {
+                alert("File is invalid format");
+                console.log('The audio file is not a valid format or could not be loaded.');
+            }
+        });
+
+        const audio = new Audio();
+        audio.controls = true;
+        audio.src = audioURL;
+
+        const wavesurfer = WaveSurfer.create({
+            container: "#waveform",
+            waveColor: '#40E0D0',
+            progressColor: '#00ced1',
+            height: 100,
+            media: audio,
+        });
+        $("#waveform").append(audio);
+
+        let autoScrollEnabled = true;
+        let scrollTimeout = null;
+        const transcriptContainer = document.getElementById('div_transcript');
+
+        transcriptContainer.addEventListener('scroll', () => {
+            autoScrollEnabled = false;
+
+            if (scrollTimeout) clearTimeout(scrollTimeout);
+
+            // Re-enable auto-scroll after 2 seconds of inactivity
+            scrollTimeout = setTimeout(() => {
+                autoScrollEnabled = true;
+            }, 2000);
+        });
+
+
+        let lastHighlighted = null;
+
+        wavesurfer.on('audioprocess', function (currentTime) {
+            document.querySelectorAll('.word').forEach(word => {
+                const start = parseFloat(word.dataset.start);
+                const end = parseFloat(word.dataset.end);
+
+                if (currentTime >= start && currentTime <= end) {
+                    if (lastHighlighted !== word) {
+                        document.querySelectorAll('.word.highlight').forEach(w => w.classList.remove('highlight'));
+                        word.classList.add('highlight');
+
+                        if (autoScrollEnabled) {
+                            const container = document.querySelector('#div_transcript')?.closest('.card.pt-4.mb-6.mb-xl-9');
+
+                            const wordRect = word.getBoundingClientRect();
+                            const containerRect = container.getBoundingClientRect();
+
+                            const offset = wordRect.top - containerRect.top + container.scrollTop;
+
+                            const isOutOfView = offset < container.scrollTop ||
+                                offset + word.offsetHeight > container.scrollTop + container.clientHeight;
+
+                            if (isOutOfView) {
+                                container.scrollTo({
+                                    top: offset - container.clientHeight / 2,
+                                    behavior: 'smooth'
+                                });
+                            }
+                        }
+
+
+                        lastHighlighted = word;
+                    }
+                } else {
+                    word.classList.remove('highlight');
+                }
+            });
+        });
+
+
+        ;
+
+        wavesurfer.on('error', function (e) {
+            console.error('WaveSurfer error:', e);
+        });
+
+        $("#audio_name").html(audio_name);
+        $('#div_transcript').html("");
+        $('#div_summary').html("");
+        $('#div_sentiment_analysis').html("");
+        $('#div_emotions').html("");
+        $('#div_aqm').html("AQM Q&A data will be loaded here...");
+        $('#div_dynamics').html("");
+        $('#wordcloud').html("");
+        $('#total_speaking_time').html("");
+        $('#total_call_time').html("");
+        $('#total_silent_time').html("");
+        $('#speaker_durations').html("");
+        $('#longest_silence').html("");
+
+        $.ajax({
+            url: "{% url 'audio-analysis' %}",
+            data: { "audio_name": audio_name123 },
+            success: function (res) {
+                $('#ajaxLoader').hide();
+                $('#aud_ai').show();
+                console.log(res);
+                console.log("analysis res: ", res.analysis_results);
+                console.log("AQM Data:", res.aqm_data);
+
+                const diarized_transcription = res.analysis_results?.diarized_transcription;
+                const rawSummary = res.analysis_results?.summary;
+
+                // Convert Markdown → HTML
+                const htmlSummary = DOMPurify.sanitize(marked.parse(rawSummary));
+
+                const summary = `
+                    <table class="table align-middle table-row-dashed fw-semibold text-gray-600 fs-6 gy-5">
+                        <tbody>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Summary: </b>
+                                    <div class="summary-content">${htmlSummary}</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>`;
+
+
+                const total_call_time = `<b style="font-size: 15px;color: #0000FF;">Total Call Time</b>: ${res.analysis_results?.total_call_time} sec`;
+                // const sentiment_details = res.analysis_results?.sentiment_details || res.analysis_results?.sentiment.sentiment_details;
+                const overall_one_word_sentiment = res.analysis_results?.overall_one_word_sentiment || res.analysis_results?.sentiment.overall_one_word_sentiment;
+                const overall_sentiment_explanation = res.analysis_results?.overall_sentiment_explanation
+                const one_word_intent = res.analysis_results?.one_word_intent || res.analysis_results?.intent.one_word_intent;
+                const intent_details = res.analysis_results?.intent_details || res.analysis_results?.intent.intent_details;
+                const total_speaking_time = `<b style="font-size: 15px;color: #0000FF;">Total Speaking Time</b>: ${res.analysis_results?.total_speaking_time} sec`;
+                const total_silent_time = `<b style="font-size: 15px;color: #0000FF;">Total Silent Time</b>: ${res.analysis_results?.total_silent_time} sec`;
+                const sd = res.analysis_results?.speaker_durations || {};
+                let speaker_durations = '';
+                for (const [speaker, duration] of Object.entries(sd)) {
+                    speaker_durations += `<b style="font-size: 15px;color: #0000FF;">${speaker} Duration</b>: ${duration} sec<br>`;
+                }
+                const longest_silence = `<b style="font-size: 15px;color: #0000FF;">Longest Silence</b>: ${res.analysis_results?.conversational_dynamics.longest_silence?.duration || 0} sec`;
+                const longest_silence_start_time = res.analysis_results?.conversational_dynamics.longest_silence?.timestamp_start || 0;
+                const longest_silence_end_time = res.analysis_results?.conversational_dynamics.longest_silence?.timestamp_end || 0;
+
+                const total_interruptions = res.analysis_results?.overtalk_analysis?.total_interruptions || 0;
+                const agent_interruptions = res.analysis_results?.overtalk_analysis?.agent_interruptions || 0;
+                const customer_interruptions = res.analysis_results?.overtalk_analysis?.customer_interruptions || 0;
+                const interruptions_flag = res.analysis_results?.overtalk_analysis?.flag || "";
+                const overtalk_percentage = res.analysis_results?.overtalk_analysis?.overtalk_percentage || 0;
+                let st = res.analysis_results?.overtalk_analysis.segments || {};
+                let interruptions_segments = '';
+                for (const seg of st) {
+                    interruptions_segments += `<b style="font-size: 15px;color: #0000FF;">${seg.speakers} Duration</b>: ${seg.timestamp} sec<br>`;
+                }
+
+                const quality_score = res.analysis_results?.quality_score;
+                const call_compliance = res.analysis_results?.call_compliance_per
+                const call_compliance_violation = res.analysis_results?.call_violation
+                const wordcloud_image = res.analysis_results?.wordcloud_image;
+
+                var imageType = 'image/png';
+                var dataUrl = 'data:' + imageType + ';base64,' + wordcloud_image;
+                var wordcloudlable = '<b style="font-size: 15px;color: #0000FF;">Wordcloud: </b>';
+                $('#wordcloud').append(wordcloudlable);
+                var imgElement = $('<img>', {
+                    src: dataUrl,
+                    alt: 'Image',
+                    width: '100%',
+                    title: "Wordcloud",
+                    height: '150px',
+                    target: '_blank'
+                });
+                $('#wordcloud').append(imgElement);
+
+
+
+                var transcript = '';
+                jQuery.map(diarized_transcription, function (val, index) {
+                    let wordSpans = '';
+                    val.words.forEach((word, wIndex) => {
+                        const wordId = `word-${index}-${wIndex}`;
+                        wordSpans += `<span class="word" id="${wordId}" data-start="${word.start}" data-end="${word.end}">${word.word}</span> `;
+                    });
+
+                    transcript += `
+                        <div class="utterance " id="utterance-${index}" data-start="${val.start_time}" data-end="${val.end_time}">
+                        <table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                            <tbody>
+                                <tr>
+                                <td>
+                                    <b style="font-size: 15px;color: #0000FF;">Speaker</b>: <b style="color: #676f89;">${val.speaker}</b> |
+                                    <b style="font-size: 15px;color: #0000FF;">Start Time</b>: ${val.start_time} |
+                                    <b style="font-size: 15px;color: #0000FF;">End Time</b>: ${val.end_time} |
+                                    <b style="font-size: 15px;color: #0000FF;">Duration</b>: ${val.duration}
+                                </td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" style="text-align: justify;">
+                                        <b style="font-size: 15px;color: #0000FF;">Transcript</b>: ${wordSpans}
+                                    </td>
+                                </tr>
+                                <tr>
+                                </tr>
+                            </tbody>
+                        </table>
+                        </div> <hr class="text-gray-600">`;
+                });
+
+                const emotions = res.analysis_results?.emotions;
+                var emotionsArr = '';
+                jQuery.map(emotions, function (val, index) {
+                    emotionsArr += `<table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                        <tbody>
+                            <tr><td style="width: 60%;"><b style="font-size: 15px;color: #0000FF;">Speaker</b>: ${val.speaker}</td></tr>
+                            <tr><td style="text-align: justify;"><b style="font-size: 15px;color: #0000FF;">Emotion</b>: ${val.emotions}</td></tr>
+                            <tr><td colspan=2 style="text-align: justify;"><b style="font-size: 15px;color: #0000FF;">Emotion Details</b>: ${val.emotion_details}</td></tr>
+                            <tr></tr>
+                        </tbody> </table>
+                        <hr class="text-gray-600">`;
+                });
+
+                const sentiments = res.analysis_results?.sentiment_details;
+                var sentimentArr = '';
+                jQuery.map(sentiments, function (val, index) {
+                    sentimentArr += `
+                            <table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                                <tbody>
+                                    <tr>
+                                        <td style="width: 60%;">
+                                            <b style="font-size: 15px;color: #0000FF;">Speaker</b>: ${val.speaker}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="text-align: justify;">
+                                            <b style="font-size: 15px;color: #0000FF;">Sentiment</b>: ${val.sentiment}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="2" style="text-align: justify;">
+                                            <b style="font-size: 15px;color: #0000FF;">Sentiment Details</b>: ${val.explanation}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <hr class="text-gray-600">
+                        `;
+                });
+
+                var overall_sentiment_section = `
+                    <table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                        <tbody>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Overall Sentiment</b>: ${overall_one_word_sentiment}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Overall Sentiment Details</b>: ${overall_sentiment_explanation}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>  <hr class="text-gray-600"> `
+
+
+                var intent_section = `
+                    <table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                        <tbody>
+                           
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Intent</b>: ${one_word_intent}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Intent Details</b>: ${intent_details}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>  `
+
+                let sentimentAnalysis = sentimentArr + overall_sentiment_section + intent_section
+
+                // Conversational dynamics
+                var silence_details = `
+                    <table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                        <tbody>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    ${longest_silence}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Start Time</b>: ${longest_silence_start_time}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">End Time</b>: ${longest_silence_end_time}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>  <hr class="text-gray-600">`
+
+                var overtalk_analysis = `
+                    <table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                        <tbody>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Total Interruptions</b>: ${total_interruptions}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Agent Interruptions</b>: ${agent_interruptions}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Customer Interruptions</b>: ${customer_interruptions}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Overtalk Percentage</b>: ${overtalk_percentage} %
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: justify;">
+                                    <b style="font-size: 15px;color: #0000FF;">Flag</b>: ${interruptions_flag}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table> `
+
+
+
+                const overtalk_analysis_segments = res.analysis_results?.overtalk_analysis.segments;
+                var overtalk_segments_arr = '';
+                jQuery.map(overtalk_analysis_segments, function (val, index) {
+                    overtalk_segments_arr += `<table class="table align-middle fw-semibold text-gray-600 fs-6 gy-1">
+                        <tbody>
+                            <tr><td style="width: 60%;"><b style="font-size: 15px;color: #0000FF;">Speaker Interrupted</b>: ${val.speakers}</td></tr>
+                            <tr><td style="text-align: justify;"><b style="font-size: 15px;color: #0000FF;">Timestamp</b>: ${val.timestamp}</td></tr>
+                            <tr></tr>
+                        </tbody> </table>
+                        <hr class="text-gray-600">`;
+                });
+
+                let convo_dynamics = silence_details + overtalk_analysis + overtalk_segments_arr
+
+                $('#div_transcript').html(transcript);
+                $('#div_summary').html(summary);
+                $('#div_sentiment_analysis').html(sentimentAnalysis);
+                $('#div_emotions').html(emotionsArr);
+                $('#div_dynamics').html(convo_dynamics);
+                $('#total_speaking_time').html(total_speaking_time);
+                $('#total_silent_time').html(total_silent_time);
+                $('#total_call_time').html(total_call_time);
+                $('#speaker_durations').html(speaker_durations);
+                $('#longest_silence').html(longest_silence);
+
+                const caeInstructions = localStorage.getItem('caeInstructions') === 'true';
+                if (caeInstructions) {
+                    document.getElementById('aqm_tab_li').style.display = 'block';
+                    let aqmContent = '';
+                    if (res.aqm_data && Object.keys(res.aqm_data).length > 0) {
+                        for (const [field, questions] of Object.entries(res.aqm_data)) {
+                            if (field !== "File Name" && field !== "Transcription") {
+
+                                aqmContent += `<h4 style="color: #071438;">Parameter: ${field}</h4>`;
+
+                                let questionCount = 1;
+                                for (const [question, answer] of Object.entries(questions)) {
+                                    const renderedAnswer = (typeof answer === 'object')
+                                        ? `<pre style="display:inline;">${JSON.stringify(answer, null, 2)}</pre>`
+                                        : `${answer}`;
+
+                                    aqmContent += `<p><b><span style="color: #0000FF;">Question ${questionCount}:</span> <span style="color: #6666FF;">${question}</span> - <span style="color: #101010;">${renderedAnswer}</span></b></p>`;
+                                    questionCount++;
+                                }
+
+                                aqmContent += '<hr class="text-gray-600">';
+                            }
+                        }
+                    } else {
+                        aqmContent = '<p>No AQM data available</p>';
+                    }
+                    $('#div_aqm').html(aqmContent);
+                } else {
+                    document.getElementById('aqm_tab_li').style.display = 'none';
+                }
+            },
+            error: function (xhr, status, error) {
+                $('#ajaxLoader').hide();
+                console.error('Error fetching audio analysis:', error);
+                $('#div_aqm').html('<p>Error loading AQM data</p>');
+            }
+        });
+    }
+
+
+
+    function checkAudioFormat(url, callback) {
+        const audio = new Audio();
+        audio.addEventListener('canplaythrough', () => callback(true));
+        audio.addEventListener('error', () => callback(false));
+        audio.src = url;
+        audio.load();
+    }
+
+    function getCSRFToken() {
+        let cookieValue = document.cookie.split("; ").find(row => row.startsWith("csrftoken"));
+        return cookieValue ? cookieValue.split("=")[1] : "";
+    }
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Check for audio_name in URL query parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const audioNameFromUrl = urlParams.get('audio_name');
+
+        // Check for aud_name in sessionStorage (existing logic)
+        var aud_name = sessionStorage.getItem("aud_name");
+
+        // Play audio if audio_name is in URL query parameters
+        if (audioNameFromUrl) {
+            playAudio(audioNameFromUrl);
+        } else if (aud_name) {
+            // Existing logic for sessionStorage
+            playAudio(aud_name);
+            sessionStorage.removeItem("aud_name");
+        }
+
+        // Existing success message logic
+        var successMessage = sessionStorage.getItem("successMessage");
+        if (successMessage) {
+            var messageBox = document.getElementById("successMessage");
+            messageBox.textContent = successMessage;
+            messageBox.style.display = "block";
+            setTimeout(function () {
+                messageBox.style.display = "none";
+                sessionStorage.removeItem("successMessage");
+            }, 2000);
+        }
+
+        const caeInstructions = localStorage.getItem('caeInstructions') === 'true';
+        if (!caeInstructions) {
+            document.getElementById('aqm_tab_li').style.display = 'none';
+        }
+    });
+</script>
+{% endblock %}

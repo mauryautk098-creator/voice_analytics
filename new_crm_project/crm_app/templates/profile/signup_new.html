@@ -1,0 +1,269 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signup Page</title>
+
+  <link rel="stylesheet" href="{% static 'Font-Awesome/Font-Awesome-6.5.0/free/css/all.min.css' %}" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Patua+One&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/signup2.css' %}" />
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+</head>
+
+<body>
+  <div class="container">
+    <div class="left-section">
+      <div class="heading-intro">
+        <h1>Voice Analytics</h1>
+        <p>Where speech meets intelligence.</p>
+      </div>
+      <div class="image-placeholder">
+        <img src="{% static 'uploads/icons/OBJECTS.svg' %}" alt="" />
+      </div>
+    </div>
+
+    <div class="right-section">
+      <div class="logo">
+        <img src="{% static 'uploads/icons/cogentlogo.svg' %}" alt="" />
+        <p>Voice Analytics Management</p>
+      </div>
+      <h2>Signup To CRM</h2>
+
+      {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+        <li class="{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <!-- Signup Form -->
+      <form id="signupForm" method="post" action="{% url 'custom_signup' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" id="formAction" value="send_otp">
+
+        <!-- Step 1: Employee ID with Send OTP -->
+        <div class="input-group mb-3">
+          <label for="{{ form.employee_id.id_for_label }}" class="form-label">Employee ID</label>
+          <div class="input-wrapper">
+            <img src="{% static 'uploads/icons/user.svg' %}" alt="User Icon" class="input-icon">
+            {{ form.employee_id }}
+            <button type="button" class="send-otp-inside" id="sendOtpBtn">Send OTP</button>
+          </div>
+          {% if form.employee_id.errors %}
+          <div class="error">{{ form.employee_id.errors }}</div>
+          {% endif %}
+        </div>
+      
+
+      <!-- Step 2: Password -->
+      <div class="input-group mb-3">
+        <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
+        <div class="input-wrapper">
+          <img src="{% static 'uploads/icons/lock.svg' %}" alt="">
+          {{ form.password1 }}
+        </div>
+        <div class="error"></div>
+        {% if form.password1.errors %}
+        <div class="error">{{ form.password1.errors }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Step 3: Confirm Password -->
+      <div class="input-group mb-3">
+        <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm Password</label>
+        <div class="input-wrapper">
+          <img src="{% static 'uploads/icons/lock.svg' %}" alt="">
+          {{ form.password2 }}
+        </div>
+        <div class="error"></div>
+        {% if form.password2.errors %}
+        <div class="error">{{ form.password2.errors }}</div>
+        {% endif %}
+      </div>
+
+      <!-- Step 4: OTP (Initially Hidden) -->
+      <div class="input-group mb-3" id="otpGroup" style="display:none;">
+        <label for="otp" class="form-label">Enter OTP</label>
+        <div class="input-wrapper">
+          <img src="{% static 'uploads/icons/lock.svg' %}" alt="">
+          <input type="text" name="otp" id="otp" class="form-control" placeholder="Enter OTP">
+        </div>
+        <div class="error"></div>
+      </div>
+
+      <div class="options">
+        <label><input type="checkbox" name="remember" /> Remember Password</label>
+      </div>
+      
+      <button type="submit" class="login-btn w-100" id="submitBtn">Sign Up</button>
+      </form>
+      <p class="text-center" style="margin-top: 10px;">
+        <a href="{% url 'custom_login' %}">Already have an account? Log in</a>
+      </p>
+
+      <div class="footer">
+        <p>@2025 cogent. All Rights Reserved</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'jQuery/jquery-3.7.1.min.js' %}"></script>
+  <script src="{% static 'jquery-validation/dist/jquery.validate.min.js' %}"></script>
+  <script src="{% static 'jquery-validation/dist/jquery.validate.js' %}"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+
+  <script>
+    $(document).ready(function () {
+      // Initialize form validation
+      $("#signupForm").validate({
+        rules: {
+          employee_id: {
+            required: true,
+            minlength: 1
+          },
+          password1: {
+            required: true,
+            minlength: 8
+          },
+          password2: {
+            required: true,
+            equalTo: "#id_password1"
+          },
+          otp: {
+            required: function(element) {
+              return $("#otpGroup").is(":visible");
+            },
+            digits: true,
+            minlength: 4,
+            maxlength: 4
+          }
+        },
+        messages: {
+          employee_id: {
+            required: "Please enter your Employee ID.",
+            minlength: "Employee ID cannot be empty."
+          },
+          password1: {
+            required: "Please enter a password.",
+            minlength: "Password must be at least 8 characters long."
+          },
+          password2: {
+            required: "Please confirm your password.",
+            equalTo: "Passwords do not match."
+          },
+          otp: {
+            required: "Please enter the OTP.",
+            digits: "OTP must be a 4-digit number.",
+            minlength: "OTP must be 4 digits.",
+            maxlength: "OTP must be 4 digits."
+          }
+        },
+        errorPlacement: function (error, element) {
+          error.appendTo(element.closest(".input-group").find(".error"));
+        }
+      });
+
+      // Send OTP button click
+      $("#sendOtpBtn").on("click", function () {
+        let employeeId = $("#id_employee_id").val();
+        console.log("empId: ", employeeId);
+
+        if (!employeeId) {
+          Toastify({
+            text: "Please enter Employee ID.",
+            duration: 3000,
+            gravity: "top",
+            position: "right",
+            className: "error",
+            style: {
+              background: "#1b5e20",
+            }
+          }).showToast();
+          return;
+        }
+
+        // Disable button and show loading state
+        let $btn = $(this);
+        $btn.prop("disabled", true).text("Sending...");
+
+        $.ajax({
+          url: "{% url 'custom_signup' %}",
+          method: "POST",
+          data: {
+            employee_id: employeeId,
+            action: "send_otp",
+            csrfmiddlewaretoken: $("input[name='csrfmiddlewaretoken']").val(),
+          },
+          success: function (response) {
+            let $messages = $(".messages");
+            $messages.empty();
+            if (response.success) {
+              $("#otpGroup").slideDown();
+              $btn.text("OTP Sent");
+              Toastify({
+                text: response.message,
+                duration: 3000,
+                gravity: "top",
+                position: "right",
+                className: "success",
+                style: {
+                  background: "#1b5e20",
+                }
+              }).showToast();
+            } else {
+              $("#otpGroup").hide();
+              $btn.prop("disabled", false).text("Send OTP");
+              let errorMessage = response.message || "Please fill correct emp id";
+              Toastify({
+                text: errorMessage,
+                duration: 3000,
+                gravity: "top",
+                position: "right",
+                className: "error",
+                style: {
+                  background: "#1b5e20",
+                }
+              }).showToast();
+            }
+          },
+          error: function (xhr) {
+            $("#otpGroup").hide();
+            $btn.prop("disabled", false).text("Send OTP");
+            let $messages = $(".messages");
+            $messages.empty();
+            let errorMsg = xhr.responseJSON && xhr.responseJSON.message
+              ? xhr.responseJSON.message
+              : "Failed to send OTP. Please try again.";
+            Toastify({
+              text: errorMsg,
+              duration: 3000,
+              gravity: "top",
+              position: "right",
+              className: "error",
+              style: {
+                background: "#1b5e20",
+              }
+            }).showToast();
+            console.error("AJAX error:", xhr.responseText); // Log for debugging
+          }
+        });
+      });
+
+      // Update form action to submit when clicking Sign Up
+      $("#submitBtn").on("click", function () {
+        console.log("clicked");
+        
+        $("#formAction").val("signup");
+      });
+    });
+  </script>
+
+</body>
+
+</html>

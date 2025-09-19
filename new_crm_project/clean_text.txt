@@ -1,0 +1,62 @@
+Customer: Hello.
+Agent: Namaskaar, main amar se priya baat kar rahi hoon.
+Agent: Hello.
+Agent: Namaskaar sir, aap meri voice sun pa rahe hain?
+Customer: Haan?
+Agent: Sir aapko meri aavaaz aa pa rahi hai? Meri aavaaz sun pa rahe hain?
+Customer: Haan, abhi sunai de raha hai, bolie.
+Agent: Kitna call hai aapke service ke experience ke lie mukhtaar aalam ji ka hai, sahi samay hai aapse baat karne ke lie?
+Customer: Haan ji, maksud aalam, mantrola sinh. Makshoo ji,
+Agent: sahi samay hai aapse baat karne ke lie?
+Customer: Ji ji, service to ho gaya, phir atthais, untis taarikh ko jaenge.
+Agent: Ji, aage badhane se pahle main aapko soochit karna chaahoongi.
+Agent: Aap kis language mein baat karna chaahenge, hindi English ki other?
+Customer: Kis tarah?
+Agent: Aap kaun si bhaasha mein baat karna chaahenge hindi bhaasha mein ya kisi any bhaasha mein?
+Customer: Ham to hindi jaante hain, bhojpuri jaante hain, baangla jaante hain, arji jaante hain, badiyachand barrapur. Sir, vaani
+Agent: ke lie aap khud gae the koi aur gaya tha?
+Customer: Nahin, khud gaya tha.
+Agent: Main aapko kuchh jaankaari bataana chaahoongi. Model name hai vahaan signal raise hai, right? Aapka chhote jilla name hai automobile,
+Agent: right?
+Agent: Aap din automobile
+Agent: sir, jo jilla name hai.
+Agent: Din auto? Din auto,
+Agent: din auto mobiles aapka service dealer name hai, right?
+Customer: Yes sir, tin baar karvaana hai service.
+Agent: Sir, din din din.
+Agent: Din auto mobiles aapka
+Agent: service dealer name hai, right?
+Customer: Dekhie kahne ki matlab hai
+Customer: yah vah tin auto to nahin jaante hain. Ham jaante hain ki
+Customer: ek mahina ka service hoga.
+Agent: Sir din naam hai na jahaan se aapne service karvai hai us jagah ka?
+Customer: Jahaan showroom hai usi ke niche mein greed hai vahin ka hai.
+Agent: Ji ji ji.
+Agent: To abhi jila ke wages hai MH85
+Agent: arharmo road, gopaalganj vihaar, right?
+Customer: Ji ji.
+Agent: Yah aapki pahli service complete ho chuki hai. Ji ji. Aage badhane se pahle main soochit kar dena chaahoongi
+Agent: aapki is call ko quality and training ke lie record kiya ja sakta hai. Survey ke dauraan sirf mere aapse chaar savaal rahenge.
+Agent: Un chaar savaalon ka javaab aap usmen rating ke according de sakte hain. Rating ka process samajhaana chaahoongi, paanch number explain,
+Agent: chaar number very good, tin number aapka good, do number aapka average hai, ek number aapka 4. Pahla savaal hai ki aap overall service ke anubhav se santusht hain? Paanch mein se kitne number denge aap?
+Customer: Haan, number vambar ham nahin jaante hain. Hamko gaadi die hain, service karaenge.
+Customer: Aap ab is par call hoga ya aap jo phone kiya isko call ho sakta hai?
+Agent: Sir, mainne aapko abhi rating samajhai thi na paanch number sir vah tha.
+Agent: Plan number bahut achchha,
+Agent: tin number achchha, do number thik thaak, ek number tha aur bekaar ke lie, to jaise ki mainne aapse pahla savaal puchha ki aap overall service ke anubhav se santusht hain, vah khush hain, to paanch minute mein kitna number dena chaahenge?
+Customer: Ji ji hamaara vah utna sab nahin jaante hain ham jaante hain yah gaadi lie hain. Sir maafi chaahoongi
+Agent: aap kal process nahin samajh pa rahe hain aap try call karte ho sir.
+Agent: Aap sun pa rahe hain? Ji ji. Aap chaahen hamse call disconnect karna chaahen, disconnect kar sakte hain. Aap hamaara process nahin samajh pa rahe hain. Mainne aapko mention kar liya hai. Aap chaahen callback karna chaahen, call disconnect karna chaahen.
+Customer: Sunie sunie. Aapko apna padha likha nahin hai ki yah jo aap bol rahi ho na, yah hamko samajh mein aaya hai, ladka hamaara yahaan nahin hai.
+Agent: Ji ji ji, mainne update kar liya hai. Aap chaahen callback kar sakte hain.
+Agent: Ji.
+Agent: Thank you so much. Kshama mein kimti samay dene ke lie aapka dhanyavaad. Aapka din shubh ho.
+Customer: Achchha, kar liya.
+Agent: Aap sun pa rahe hain?
+Agent: Sir aap sun pa rahe hain?
+Agent: Sir aap
+Customer: meri Hello.
+Agent: Sir aap chaahen vahaan se call disconnect kar sakte hain.
+Agent: Sir aap sun pa rahe hain sir main maafi chaahoongi koi response na aane ke kaaran call disconnect kiya ja raha hai.
+Agent: Mein kimti samay dene ke lie dhanyavaad aapka din shubh ho thank you.
+Customer: Dekhie sunie sun.

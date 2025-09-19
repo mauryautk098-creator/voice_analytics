@@ -1,0 +1,129 @@
+{% extends 'layouts/master.html' %}
+{% load static %}
+
+{% block style %}
+    <link href="{% static 'plugins/custom/datatables/datatables.bundle.css' %}" rel="stylesheet" type="text/css" />
+    <style>
+        #downloadFile {
+            margin-top: 100px;
+            display: flex;
+            justify-content: center;
+            gap: 20px; /* Space between buttons */
+        }
+    </style>
+{% endblock %}
+
+{% block js_link %}
+    <script src="{% static 'plugins/custom/datatables/datatables.bundle.js' %}"></script>
+{% endblock %}
+
+{% block main %}
+    <div id="successMessage" class="alert alert-success text-center"
+         style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+                width: 20%; z-index: 1000;">
+    </div>
+
+    <div id="ajaxLoader" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000;">
+        <img src="{% static 'loader.gif' %}" alt="Loading..." />
+    </div>
+
+    <div class="d-flex flex-column flex-column-fluid" style="margin-right: 90px">
+        <div id="kt_app_toolbar" class="app-toolbar py-3 py-lg-6">
+            <div id="kt_app_toolbar_container" class="app-container container-fluid d-flex flex-stack">
+                <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3">
+                </div>
+            </div>
+        </div>
+        <div class="container mt-5">
+            <h2 class="text-center">Download Files</h2>
+            <div id="downloadFile">
+                <button type="button" id="download_transcribed" class="btn btn-primary mb-2" {% if not transcribed_excel %}disabled{% endif %}>
+                    Download Transcribed
+                </button>
+                <button type="button" id="download_final" class="btn btn-primary mb-2" {% if not final_excel %}disabled{% endif %}>
+                    Download Final
+                </button>
+            </div>
+            {% if not transcribed_excel and not final_excel %}
+                <p class="text-center text-danger mt-3">No files available for download.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'js/scripts.bundle.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const requestId = "{{ request_id|default:'' }}";
+
+
+        // Display success message if present in session or URL
+        const successMessage = "{{ request.session.success_message|default:'' }}" || new URLSearchParams(window.location.search).get('success');
+        if (successMessage) {
+            var messageBox = document.getElementById("successMessage");
+            messageBox.textContent = successMessage;
+            messageBox.style.display = "block";
+            setTimeout(function() {
+                messageBox.style.display = "none";
+                // Optionally clear session message if used
+                fetch('/clear-success-message/', { method: 'POST', headers: { 'X-CSRFToken': getCSRFToken() } })
+                    .catch(error => console.error('Error clearing success message:', error));
+            }, 2000);
+        }
+
+        function downloadFile(fileName, filenamePrefix) {
+            if (!fileName) {
+                alert(`No ${filenamePrefix.toLowerCase()} file available for download.`);
+                return;
+            }
+            $('#ajaxLoader').show();
+            fetch(`/download-file/${encodeURIComponent(fileName)}/`)
+                .then(response => {
+                    console.log(`${filenamePrefix} response status:`, response.status);
+                    if (!response.ok) {
+                        return response.text().then(text => {
+                            throw new Error(text || "Unknown error");
+                        });
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    $('#ajaxLoader').hide();
+                    const now = new Date();
+                    const formattedTime = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${filenamePrefix}_${formattedTime}.xlsx`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url); // Clean up
+                })
+                .catch(error => {
+                    $('#ajaxLoader').hide();
+                    console.error(`${filenamePrefix} download error:`, error);
+                    alert(`Error downloading ${filenamePrefix.toLowerCase()} file: ${error.message}`);
+                });
+        }
+
+        // Get file names from template context or session (passed via view)
+        const transcribedExcel = "{{ transcribed_excel|default:'' }}";
+        const finalExcel = "{{ final_excel|default:'' }}";
+
+        document.getElementById("download_transcribed").addEventListener("click", function() {
+            downloadFile(transcribedExcel, 'Transcribed');
+        });
+
+        document.getElementById("download_final").addEventListener("click", function() {
+            downloadFile(finalExcel, 'Final');
+        });
+    });
+
+    function getCSRFToken() {
+        let cookieValue = document.cookie.split('; ').find(row => row.startsWith('csrftoken'));
+        return cookieValue ? cookieValue.split('=')[1] : '';
+    }
+</script>
+{% endblock %}

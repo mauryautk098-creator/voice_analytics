@@ -1,0 +1,520 @@
+{% extends 'layouts/master.html' %}
+{% load static %}
+{% load json_tags %}
+{% block style %}
+<title>Profile</title>
+<meta charset="utf-8" />
+<meta name="description"
+    content="The most advanced Bootstrap 5 Admin Theme with 40 unique prebuilt layouts on Themeforest trusted by 100,000 beginners and professionals. Multi-demo, Dark Mode, RTL support and complete React, Angular, Vue, Asp.Net Core, Rails, Spring, Blazor, Django, Express.js, Node.js, Flask, Symfony & Laravel versions. Grab your copy now and get life-time updates for free." />
+<meta name="keywords"
+    content="metronic, bootstrap, bootstrap 5, angular, VueJs, React, Asp.Net Core, Rails, Spring, Blazor, Django, Express.js, Node.js, Flask, Symfony & Laravel starter kits, admin themes, web design, figma, web development, free templates, free admin themes, bootstrap theme, bootstrap template, bootstrap dashboard, bootstrap dak mode, bootstrap button, bootstrap datepicker, bootstrap timepicker, fullcalendar, datatables, flaticon" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:type" content="article" />
+<meta property="og:title"
+    content="Metronic - Bootstrap Admin Template, HTML, VueJS, React, Angular. Laravel, Asp.Net Core, Ruby on Rails, Spring Boot, Blazor, Django, Express.js, Node.js, Flask Admin Dashboard Theme & Template" />
+<meta property="og:url" content="https://keenthemes.com/metronic" />
+<meta property="og:site_name" content="Keenthemes | Metronic" />
+<link rel="canonical" href="https://preview.keenthemes.com/metronic8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,400,500,600,700" />
+<link href="{% static 'plugins/new_theme_custom/datatables/datatables.bundle.css' %}" rel="stylesheet" type="text/css" />
+<link href="{% static 'plugins/new_theme_global/plugins.bundle.css' %}" rel="stylesheet" type="text/css" />
+<link href="{% static 'css/style.bundle.css' %}" rel="stylesheet" type="text/css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+
+<script>
+    // Frame-busting to prevent site from being loaded within a frame without permission (click-jacking)
+    if (window.top != window.self) {
+        window.top.location.replace(window.self.location.href);
+    }
+</script>
+{% endblock %}
+
+{% block js_link %}
+<script src="{% static 'plugins/custom/datatables/datatables.bundle.js' %}"></script>
+{% endblock %}
+
+{% block main %}
+<div class="app-main flex-column flex-row-fluid" id="kt_app_main">
+    <div class="d-flex flex-column flex-column-fluid">
+        <div id="kt_app_toolbar" class="app-toolbar py-3 py-lg-6">
+            <div id="kt_app_toolbar_container" class="app-container container-xxl d-flex flex-stack">
+                <div class="page-title d-flex flex-column justify-content-center flex-wrap me-3">
+                    <h1 class="page-heading d-flex text-dark fw-bold fs-3 flex-column justify-content-center my-0">
+                        Account Overview</h1>
+                    <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0 pt-1">
+                        <li class="breadcrumb-item text-muted">
+                            <a href="../../demo1/dist/index.html" class="text-muted text-hover-primary">Home</a>
+                        </li>
+                        <li class="breadcrumb-item">
+                            <span class="bullet bg-gray-400 w-5px h-2px"></span>
+                        </li>
+                        <li class="breadcrumb-item text-muted">Account</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="kt_app_content" class="app-content flex-column-fluid">
+            <div class="card mb-5 mb-xl-10" style="margin: 0 25px 0 25px;">
+                <div class="card-body pt-9 pb-0">
+                    <div class="d-flex flex-wrap flex-sm-nowrap">
+                        <div class="me-7 mb-4">
+                            <div class="symbol symbol-100px symbol-lg-160px symbol-fixed position-relative">
+                                {% if user.userprofile.profile_photo %}
+                                <img src="{{ user.userprofile.profile_photo.url }}" alt="profile_image"
+                                    style="width: 160px; height: 160px; object-fit: cover; border-radius: 8px;" />
+                                {% else %}
+                                <div class="initials-circle" style="
+                                    width: 160px;
+                                    height: 160px;
+                                    background-color: #071437;
+                                    color: white;
+                                    border-radius: 8px;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    font-weight: bold;
+                                    font-size: 48px;">
+                                    {{user.first_name|upper|slice:":1"}}{{user.last_name|upper|slice:":1"}}
+                                </div>
+                                {% endif %}
+                                <div
+                                    class="position-absolute translate-middle bottom-0 start-100 mb-6 bg-success rounded-circle border border-4 border-body h-20px w-20px">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap mb-2">
+                                <div class="d-flex flex-column">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <a class="text-gray-900 text-hover-primary fs-2 fw-bold me-1">{{user.first_name}}
+                                            {{user.last_name}}</a>
+                                        <a href="#">
+                                            <i class="ki-duotone ki-verify fs-1 text-primary">
+                                                <span class="path1"></span>
+                                                <span class="path2"></span>
+                                            </i>
+                                        </a>
+                                    </div>
+                                    <div class="d-flex flex-wrap fw-semibold fs-6 mb-4 pe-2">
+                                        <a href="#"
+                                            class="d-flex align-items-center text-gray-600 text-hover-primary me-5 mb-2">
+                                            <i class="ki-duotone ki-profile-circle fs-4 me-1">
+                                                <span class="path1"></span>
+                                                <span class="path2"></span>
+                                                <span class="path3"></span>
+                                            </i>{% if user.userprofile.designation %} {{user.userprofile.designation}}
+                                            {% else %} User {% endif %}
+                                        </a>
+                                        <a href="#"
+                                            class="d-flex align-items-center text-gray-600 text-hover-primary me-5 mb-2">
+                                            <i class="ki-duotone ki-phone fs-4">
+                                                <span class="path1"></span>
+                                                <span class="path2"></span>
+                                            </i>{{ user.userprofile.phone_number }}</a>
+                                        <a href="#"
+                                            class="d-flex align-items-center text-gray-600 text-hover-primary mb-2">
+                                            <i class="ki-duotone ki-sms fs-4">
+                                                <span class="path1"></span>
+                                                <span class="path2"></span>
+                                            </i>{{user.email}}</a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap flex-stack">
+                                <div class="d-flex flex-column flex-grow-1 pe-8">
+                                    <div class="d-flex flex-wrap">
+                                        <div
+                                            class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
+                                            <div class="d-flex align-items-center">
+                                                <i class="ki-duotone ki-arrow-up fs-3 text-success me-2">
+                                                    <span class="path1"></span>
+                                                    <span class="path2"></span>
+                                                </i>
+                                                <div class="fs-2 fw-bold" data-kt-countup="true"
+                                                    data-kt-countup-value="4500" data-kt-countup-prefix="$">0</div>
+                                            </div>
+                                            <div class="fw-semibold fs-6 text-gray-600">Earnings</div>
+                                        </div>
+                                        <div
+                                            class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
+                                            <div class="d-flex align-items-center">
+                                                <i class="ki-duotone ki-arrow-down fs-3 text-danger me-2">
+                                                    <span class="path1"></span>
+                                                    <span class="path2"></span>
+                                                </i>
+                                                <div class="fs-2 fw-bold" data-kt-countup="true"
+                                                    data-kt-countup-value="80">0</div>
+                                            </div>
+                                            <div class="fw-semibold fs-6 text-gray-400">Projects</div>
+                                        </div>
+                                        <div
+                                            class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
+                                            <div class="d-flex align-items-center">
+                                                <i class="ki-duotone ki-arrow-up fs-3 text-success me-2">
+                                                    <span class="path1"></span>
+                                                    <span class="path2"></span>
+                                                </i>
+                                                <div class="fs-2 fw-bold" data-kt-countup="true"
+                                                    data-kt-countup-value="60" data-kt-countup-prefix="%">0</div>
+                                            </div>
+                                            <div class="fw-semibold fs-6 text-gray-400">Success Rate</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center w-200px w-sm-300px flex-column mt-3">
+                                    <div class="d-flex justify-content-between w-100 mt-auto mb-2">
+                                        <span class="fw-semibold fs-6 text-gray-400">Profile Completion</span>
+                                        <span class="fw-bold fs-6">50%</span>
+                                    </div>
+                                    <div class="h-5px mx-3 w-100 bg-light mb-3">
+                                        <div class="bg-success rounded h-5px" role="progressbar" style="width: 50%;"
+                                            aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="kt_app_content_container" class="app-container container-xxl account-overview">
+                <div class="card mb-5 mb-xl-10" id="kt_profile_details_view">
+                    <div class="card-header cursor-pointer">
+                        <div class="card-title m-0">
+                            <h3 class="fw-bold m-0">Profile Details</h3>
+                        </div>
+                    </div>
+                    <div class="card-body p-9">
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Full Name</label>
+                            <div class="col-lg-8">
+                                <span class="col-lg-4 fw-semibold text-gray-600">{{user.first_name}}
+                                    {{user.last_name}}</span>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Contact Phone
+                                <span class="ms-1" data-bs-toggle="tooltip" title="Phone number must be active">
+                                </span></label>
+                            <div class="col-lg-8 d-flex align-items-center">
+                                <span class="col-lg-4 fw-semibold text-gray-600">{{ user.userprofile.phone_number }}</span>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Date of Joining</label>
+                            <div class="col-lg-8">
+                                <a href="#" class="col-lg-4 fw-semibold text-gray-600">{{ user.userprofile.date_of_joining }}</a>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Employee ID
+                                <span class="ms-1" data-bs-toggle="tooltip" title="Employee ID">
+                                </span></label>
+                            <div class="col-lg-8 fv-row">
+                                <span class="fw-bold fs-6 text-gray-600">
+                                    {{ user.userprofile.emp_id }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Email</label>
+                            <div class="col-lg-8">
+                                <div class="align-items-center justify-content-between">
+                                    <span class="fw-semibold text-gray-600 me-2">
+                                        {{ user.email }}
+                                    </span>
+                                    {% if user.userprofile.email_verified %}
+                                    <span class="badge badge-success">Verified</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Language</label>
+                            <div class="col-lg-8">
+                                <a href="#" class="col-lg-4 fw-semibold text-gray-600">{{ user.userprofile.primary_language }}, {{ user.userprofile.secondary_language }}</a>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Client Name</label>
+                            <div class="col-lg-8">
+                                <a href="#" class="col-lg-4 fw-semibold text-gray-600">{{ user.userprofile.client_name }}</a>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Process</label>
+                            <div class="col-lg-8">
+                                <a href="#" class="col-lg-4 fw-semibold text-gray-600">{{ user.userprofile.process }}</a>
+                            </div>
+                        </div>
+                        <div class="row mb-7">
+                            <label class="col-lg-4 fw-semibold text-gray-600">Sub Process</label>
+                            <div class="col-lg-8">
+                                <a href="#" class="col-lg-4 fw-semibold text-gray-600">{{ user.userprofile.sub_process }}</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-5 mb-xl-10 mx-8">
+                <div class="card-header border-0 cursor-pointer" role="button" data-bs-toggle="collapse"
+                    data-bs-target="#kt_account_signin_method">
+                    <div class="card-title m-0">
+                        <h3 class="fw-bold m-0">Sign-in Method</h3>
+                    </div>
+                </div>
+                <div id="kt_account_settings_signin_method" style="margin-left: 20px;">
+                    <div class="card-body border-top p-9">
+                        <div class="d-flex flex-wrap align-items-center">
+                            <div id="kt_signin_email">
+                                <div class="fs-6 fw-bold mb-1">Email Address</div>
+                                <div class="fw-semibold text-gray-600">{{ user.email }}</div>
+                            </div>
+                            <div id="kt_signin_email_edit" class="flex-row-fluid d-none">
+                                <form id="kt_signin_change_email" class="form" novalidate="novalidate">
+                                    <div class="row mb-6">
+                                        <div class="col-lg-6 mb-4 mb-lg-0">
+                                            <div class="fv-row mb-0">
+                                                <label for="emailaddress" class="form-label fs-6 fw-bold mb-3">Enter
+                                                    New Email Address</label>
+                                                <input type="email" class="form-control form-control-lg form-control-solid"
+                                                    id="emailaddress" placeholder="Email Address" name="emailaddress"
+                                                    value="support@keenthemes.com" />
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-6">
+                                            <div class="fv-row mb-0 password-toggle">
+                                                <label for="confirmemailpassword" class="form-label fs-6 fw-bold mb-3">Confirm
+                                                    Password</label>
+                                                <input type="password" class="form-control form-control-lg form-control-solid"
+                                                    name="confirmemailpassword" id="confirmemailpassword" placeholder="Confirm Password" />
+                                                <i class="fas fa-eye" id="toggleConfirmEmailPassword" onclick="togglePasswordVisibility('confirmemailpassword', 'toggleConfirmEmailPassword')"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex">
+                                        <button id="kt_signin_submit" type="button" class="btn btn-primary me-2 px-6">Update
+                                            Email</button>
+                                        <button id="kt_signin_cancel" type="button"
+                                            class="btn btn-color-gray-400 btn-active-light-primary px-6">Cancel</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="separator separator-dashed my-6"></div>
+                        <div class="d-flex flex-wrap align-items-center mb-10">
+                            <div id="kt_signin_password">
+                                <div class="fs-6 fw-bold mb-1">Password</div>
+                                <div class="fw-semibold text-gray-600">************</div>
+                            </div>
+                            <div id="kt_signin_password_edit" class="flex-row-fluid d-none">
+                                <form id="kt_signin_change_password" class="form" novalidate="novalidate">
+                                    <div class="row mb-1">
+                                        <div class="col-lg-4">
+                                            <div class="fv-row mb-0 password-toggle">
+                                                <label for="oldpassword" class="form-label fs-6 fw-bold mb-3">Old
+                                                    Password</label>
+                                                <input type="password" class="form-control form-control-lg form-control-solid"
+                                                    name="oldpassword" id="oldpassword" placeholder="Old Password" />
+                                                <i class="fas fa-eye" id="toggleOldPassword" onclick="togglePasswordVisibility('oldpassword', 'toggleOldPassword')"></i>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <div class="fv-row mb-0 password-toggle">
+                                                <label for="newpassword" class="form-label fs-6 fw-bold mb-3">New
+                                                    Password</label>
+                                                <input type="password" class="form-control form-control-lg form-control-solid"
+                                                    name="newpassword" id="newpassword" placeholder="New Password" />
+                                                <i class="fas fa-eye" id="toggleNewPassword" onclick="togglePasswordVisibility('newpassword', 'toggleNewPassword')"></i>
+                                            </div>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <div class="fv-row mb-0 password-toggle">
+                                                <label for="confirmpassword" class="form-label fs-6 fw-bold mb-3">Confirm New
+                                                    Password</label>
+                                                <input type="password" class="form-control form-control-lg form-control-solid"
+                                                    name="confirmpassword" id="confirmpassword" placeholder="Confirm Password" />
+                                                <i class="fas fa-eye" id="toggleConfirmPassword" onclick="togglePasswordVisibility('confirmpassword', 'toggleConfirmPassword')"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end mt-4">
+                                        <button id="kt_password_cancel" type="button"
+                                            class="btn btn-color-gray-400 btn-active-light-primary px-6">Cancel</button>
+                                        <button id="kt_password_submit" type="button"
+                                            class="btn btn-primary me-2 px-6">Update</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div id="kt_signin_password_button" class="ms-auto">
+                                <button type="button" class="btn btn-light btn-active-light-primary" id="resetPasswordBtn">Reset
+                                    Password</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'plugins/global/plugins.bundle.js' %}"></script>
+<script src="{% static 'js/new_theme_js/scripts.bundle.js' %}"></script>
+<script src="assets/js/custom/pages/user-profile/general.js"></script>
+<script src="{% static 'js/new_theme_js/widgets.bundle.js' %}"></script>
+<script src="{% static 'js/new_theme_js/custom/widgets.js' %}"></script>
+<script src="{% static 'js/new_theme_js/custom/signin-methods.js' %}"></script>
+<script src="{% static 'js/new_theme_js/custom/profile-details.js' %}"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+<script>
+    // Initialize Toastr options
+    toastr.options = {
+        "closeButton": true,
+        "debug": false,
+        "newestOnTop": false,
+        "progressBar": true,
+        "positionClass": "toast-top-right",
+        "preventDuplicates": false,
+        "onclick": null,
+        "showDuration": "300",
+        "hideDuration": "1000",
+        "timeOut": "5000",
+        "extendedTimeOut": "1000",
+        "showEasing": "swing",
+        "hideEasing": "linear",
+        "showMethod": "fadeIn",
+        "hideMethod": "fadeOut"
+    };
+
+    // Show password reset form
+    document.getElementById("resetPasswordBtn").addEventListener("click", function () {
+        document.getElementById("kt_signin_password_edit").classList.remove("d-none");
+        document.getElementById("kt_signin_password").classList.add("d-none");
+        document.getElementById("kt_signin_password_button").classList.add("d-none");
+    });
+
+    // Cancel button
+    document.getElementById("kt_password_cancel").addEventListener("click", function () {
+        document.getElementById("kt_signin_password_edit").classList.add("d-none");
+        document.getElementById("kt_signin_password").classList.remove("d-none");
+        document.getElementById("kt_signin_password_button").classList.remove("d-none");
+        // Clear input fields and reset border styles
+        document.getElementById("oldpassword").value = "";
+        document.getElementById("newpassword").value = "";
+        document.getElementById("confirmpassword").value = "";
+        document.getElementById("oldpassword").style.borderColor = "";
+    });
+
+    // Password visibility toggle
+    function togglePasswordVisibility(inputId, iconId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        if (input.type === "password") {
+            input.type = "text";
+            icon.classList.remove("fa-eye");
+            icon.classList.add("fa-eye-slash");
+        } else {
+            input.type = "password";
+            icon.classList.remove("fa-eye-slash");
+            icon.classList.add("fa-eye");
+        }
+    }
+
+    // Validate password and send AJAX request
+    document.getElementById("kt_password_submit").addEventListener("click", function () {
+        const oldPass = document.getElementById("oldpassword").value.trim();
+        const newPass = document.getElementById("newpassword").value.trim();
+        const confirmPass = document.getElementById("confirmpassword").value.trim();
+
+        // Reset border style
+        document.getElementById("oldpassword").style.borderColor = "";
+
+        // Step 1: Validate inputs
+        if (oldPass === "") {
+            toastr.error("Please enter your old password.");
+            return;
+        }
+
+        if (newPass === "" || confirmPass === "") {
+            toastr.error("Please enter both new password fields.");
+            return;
+        }
+
+        if (newPass !== confirmPass) {
+            toastr.error("New password and confirm password do not match.");
+            return;
+        }
+
+        // AJAX call to backend
+        $.ajax({
+            url: "{% url 'reset_password' %}",
+            type: "POST",
+            data: JSON.stringify({
+                old_password: oldPass,
+                new_password: newPass
+            }),
+            contentType: "application/json",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}"
+            },
+            success: function (response) {
+                if (response.success) {
+                    toastr.success(response.message);
+                    document.getElementById("kt_signin_password_edit").classList.add("d-none");
+                    document.getElementById("kt_signin_password").classList.remove("d-none");
+                    document.getElementById("kt_signin_password_button").classList.remove("d-none");
+                    document.getElementById("oldpassword").value = "";
+                    document.getElementById("newpassword").value = "";
+                    document.getElementById("confirmpassword").value = "";
+                } else {
+                    toastr.error(response.message);
+                    if (response.message.includes("Old password")) {
+                        document.getElementById("oldpassword").style.borderColor = "red";
+                    }
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error(error);
+                toastr.error("Something went wrong. Please try again.");
+            }
+        });
+    });
+
+    function showSettings() {
+        $('.account-overview').first().hide();
+        $('.account-settings').first().show();
+        $('.nav-link').removeClass('active');
+        $('.nav-link').filter(function () {
+            return $(this).attr('onclick')?.includes('showSettings');
+        }).addClass('active');
+    }
+
+    function showOverview() {
+        $('.account-overview').first().show();
+        $('.account-settings').first().hide();
+        $('.nav-link').removeClass('active');
+        $('.nav-link').filter(function () {
+            return $(this).attr('onclick')?.includes('showOverview');
+        }).addClass('active');
+    }
+</script>
+
+<style>
+    .password-toggle {
+        position: relative;
+    }
+    .password-toggle i {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #666;
+    }
+</style>
+{% endblock %}
